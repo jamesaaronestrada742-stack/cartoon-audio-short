@@ -1,5 +1,5 @@
-"""Synthesized music bed + SFX for the soldier short, mixed under voice.mp3."""
-import numpy as np, subprocess, wave
+"""Synthesize separate music and SFX stems for the soldier short."""
+import numpy as np, wave
 
 SR = 48000
 DUR = 592 / 30
