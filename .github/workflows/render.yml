@@ -1,0 +1,106 @@
+name: render
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      PROJ: ${{ github.workspace }}/build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Arrange loose root files
+        run: |
+          mkdir -p engine tools example/soldier
+          for p in main.js:engine paint.js:engine roman.js:engine motion.js:engine \
+                   story.js:example/soldier audio.py:example/soldier timing.py:tools; do
+            f=${p%%:*}; d=${p#*:}
+            if [ -f "$f" ] && [ ! -f "$d/$f" ]; then mv "$f" "$d/$f"; fi
+          done
+
+      - name: Check required files
+        run: |
+          missing=0
+          for f in engine/main.js engine/motion.js engine/paint.js engine/roman.js engine/index.html \
+                   tools/setup.sh tools/timing.py tools/render.mjs tools/finish.sh \
+                   example/soldier/story.js example/soldier/audio.py example/soldier/script.txt; do
+            [ -f "$f" ] || { echo "::error::missing $f"; missing=1; }
+          done
+          exit $missing
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install numpy pillow edge-tts==7.2.3
+          npm install -g playwright@1.55.0
+          playwright install --with-deps chromium
+
+      - name: Generate voiceover
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          run = lambda *a: subprocess.run(a, check=True)
+          lines = [l.strip() for l in open('example/soldier/script.txt') if l.strip()]
+          # start/end of each phrase in seconds, from story.js
+          slots = [(0.00, 2.61), (2.95, 4.22), (5.01, 7.03), (7.50, 8.91),
+                   (9.29, 11.40), (11.79, 13.62), (14.22, 15.53), (16.10, 19.39)]
+          assert len(lines) == len(slots), 'script.txt needs one line per phrase (8)'
+          trim = 'silenceremove=start_periods=1:start_threshold=-45dB,areverse'
+          inputs, chains = [], []
+          for i, (text, (a, b)) in enumerate(zip(lines, slots)):
+              run('edge-tts', '--voice', 'en-US-GuyNeural', '--text', text, '--write-media', f'/tmp/p{i}.mp3')
+              run('ffmpeg', '-v', 'error', '-y', '-i', f'/tmp/p{i}.mp3', '-af', f'{trim},{trim}', f'/tmp/p{i}.wav')
+              dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'/tmp/p{i}.wav']))
+              tempo = min(1.6, max(0.9, dur / (b - a)))
+              print(f'{i}: {dur:.2f}s into {b - a:.2f}s, tempo {tempo:.2f}')
+              inputs += ['-i', f'/tmp/p{i}.wav']
+              chains.append(f'[{i}]atempo={tempo:.3f},adelay={int(a * 1000)}:all=1[a{i}]')
+          mix = ''.join(f'[a{i}]' for i in range(len(lines))) + f'amix=inputs={len(lines)}:normalize=0,apad[out]'
+          run('ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(chains + [mix]),
+              '-map', '[out]', '-t', '19.7333', '-ar', '48000', 'example/soldier/voice.mp3')
+          PY
+
+      - name: Set up project
+        run: |
+          bash tools/setup.sh "$PROJ"
+          cp example/soldier/voice.mp3 example/soldier/script.txt "$PROJ/"
+
+      - name: Timing
+        working-directory: build
+        run: python3 timing.py voice.mp3 script.txt --out work
+
+      - name: Audio
+        working-directory: build
+        run: python3 audio.py
+
+      - name: Render frames
+        working-directory: build
+        run: node render.mjs frames 0-591
+
+      - name: Encode MP4
+        working-directory: build
+        run: bash "$GITHUB_WORKSPACE/tools/finish.sh" soldier
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soldier-short
+          path: |
+            build/out/soldier.mp4
+            build/out/qa_sheet.jpg
+            build/work/phrases.json
+          if-no-files-found: error
