@@ -70,7 +70,7 @@ def main():
 
     target_sfx = voice_rms * 0.5
     sfx_rms = rms(sfx)
-    sfx_gain = min(target_sfx / sfx_rms, 0.5) if sfx_rms > 0 else 0.0
+    sfx_gain = target_sfx / sfx_rms if sfx_rms > 0 else 0.0
     sfx *= sfx_gain
     sfx_peak = float(np.max(np.abs(sfx)))
     peak_limit = 0.7 * voice_peak
