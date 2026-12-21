@@ -15,15 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Arrange loose root files
-        run: |
-          mkdir -p engine tools example/soldier
-          for p in main.js:engine paint.js:engine roman.js:engine motion.js:engine \
-                   story.js:example/soldier audio.py:example/soldier timing.py:tools; do
-            f=${p%%:*}; d=${p#*:}
-            if [ -f "$f" ] && [ ! -f "$d/$f" ]; then mv "$f" "$d/$f"; fi
-          done
-
       - name: Check required files
         run: |
           missing=0
@@ -47,7 +38,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           pip install numpy pillow edge-tts==7.2.3
-          npm install -g playwright@1.55.0
+          npm install -g playwright@1.65.0
           playwright install --with-deps chromium
 
       - name: Generate voiceover
@@ -87,6 +78,10 @@ jobs:
       - name: Audio
         working-directory: build
         run: python3 audio.py
+
+      - name: Mix audio
+        working-directory: build
+        run: python3 mix.py voice.mp3 music.wav sfx.wav
 
       - name: Render frames
         working-directory: build
