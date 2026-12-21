@@ -1,0 +1,73 @@
+name: render
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      PROJ: ${{ github.workspace }}/build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required files
+        run: |
+          missing=0
+          for f in engine/main.js engine/motion.js engine/paint.js engine/roman.js engine/index.html \
+                   tools/setup.sh tools/timing.py tools/render.mjs tools/finish.sh \
+                   example/soldier/story.js example/soldier/audio.py \
+                   example/soldier/voice.mp3 example/soldier/script.txt; do
+            [ -f "$f" ] || { echo "::error::missing $f"; missing=1; }
+          done
+          exit $missing
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install numpy pillow
+          npm install -g playwright@1.55.0
+          playwright install --with-deps chromium
+
+      - name: Set up project
+        run: |
+          bash tools/setup.sh "$PROJ"
+          cp example/soldier/voice.mp3 example/soldier/script.txt "$PROJ/"
+
+      - name: Timing
+        working-directory: build
+        run: python3 timing.py voice.mp3 script.txt --out work
+
+      - name: Audio
+        working-directory: build
+        run: python3 audio.py
+
+      - name: Render frames
+        working-directory: build
+        run: node render.mjs frames 0-591
+
+      - name: Encode MP4
+        working-directory: build
+        run: bash "$GITHUB_WORKSPACE/tools/finish.sh" soldier
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soldier-short
+          path: |
+            build/out/soldier.mp4
+            build/out/qa_sheet.jpg
+            build/work/phrases.json
+          if-no-files-found: error
