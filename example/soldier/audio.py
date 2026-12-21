@@ -7,11 +7,6 @@ N = int(DUR * SR)
 rng = np.random.default_rng(7)
 t_all = np.arange(N) / SR
 
-def load_voice():
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "voice.mp3", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True).stdout
-    v = np.frombuffer(raw, np.float32).copy()
-    out = np.zeros(N, np.float32); out[:min(N, len(v))] = v[:N]; return out
-
 def env(n, a=0.005, r=0.2, sus=None):
     t = np.arange(n) / SR
     e = np.minimum(1, t / max(a, 1e-4)) * np.exp(-t / r)
@@ -168,14 +163,15 @@ place(sfx, creak(0.8, 90), F(536), 1.0)
 place(sfx, snap(), F(548), 0.9)                # brace breaks on "rotting"
 place(sfx, splash(1.0), F(580), 0.9)
 
-voice = load_voice()
-# duck the bed under the voice (envelope follower)
-ve = np.abs(voice); k = int(0.05 * SR)
-ve = np.convolve(ve, np.ones(k) / k, "same"); duck = 1 - 0.45 * np.clip(ve / (ve.max() * 0.25), 0, 1)
-mix = voice + music * duck * 1.4 + sfx * 0.5
-mix = np.tanh(mix * 0.95) / np.tanh(0.95)
-fade = int(0.04 * SR); mix[-fade:] *= np.linspace(1, 0, fade)
-pcm = (np.clip(mix, -1, 1) * 32767).astype(np.int16)
-with wave.open("mix_raw.wav", "wb") as w:
-    w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
-print("ok", len(pcm) / SR)
+def save_stem(path, samples):
+    pcm = (np.clip(samples, -1, 1) * 32767).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+
+
+save_stem("music.wav", music)
+save_stem("sfx.wav", sfx)
+print(f"wrote music.wav and sfx.wav ({DUR:.3f}s)")
