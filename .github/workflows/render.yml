@@ -7,7 +7,7 @@ on:
     paths: ['.github/workflows/render.yml', 'engine/**', 'tools/**', 'example/**']
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   render:
@@ -102,3 +102,9 @@ jobs:
             build/out/qa_sheet.jpg
             build/work/phrases.json
           if-no-files-found: error
+      - name: Publish result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash ops/publish.sh "${{ job.status }}" build/out/soldier.mp4 "${{ github.run_id }}"
