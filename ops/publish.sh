@@ -3,7 +3,7 @@
 # Usage (repo root): bash ops/publish.sh <job-status> <mp4-path> <run-id> <release-tag> <file-name>
 # Needs env GH_TOKEN, GITHUB_REPOSITORY, and workflow permission contents: write.
 set -u
-STATUS="$1"; MP4="$2"; RUN="$3"; TAG="$4"; FILE_NAME="$5"; REPO="\${GITHUB_REPOSITORY:?}"
+STATUS="$1"; MP4="$2"; RUN="$3"; TAG="$4"; FILE_NAME="$5"; REPO="${GITHUB_REPOSITORY:?}"
 REL=""
 if [ "$STATUS" = "success" ] && [ -f "$MP4" ]; then
   gh release upload "$TAG" "$MP4#$FILE_NAME" --clobber --repo "$REPO" \
