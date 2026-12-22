@@ -9,12 +9,18 @@ on:
 permissions:
   contents: write
 
+env:
+  TOTAL_FRAMES: 592
+  SHARD_SIZE: 900
+
 jobs:
-  render:
+  prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
       PROJ: ${{ github.workspace }}/build
+    outputs:
+      shards: ${{ steps.matrix.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,8 +47,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           pip install numpy pillow edge-tts==7.2.3
-          npm install -g playwright@1.65.0
-          playwright install --with-deps chromium
 
       - name: Generate voiceover
         run: |
@@ -86,9 +90,85 @@ jobs:
         working-directory: build
         run: python3 mix.py voice.mp3 music.wav sfx.wav
 
-      - name: Render frames
+      - name: Build shard matrix
+        id: matrix
+        shell: bash
+        run: |
+          count=$(( (TOTAL_FRAMES + SHARD_SIZE - 1) / SHARD_SIZE ))
+          shards=$(python3 -c 'import json,sys; print(json.dumps(list(range(int(sys.argv[1])))) )' "$count")
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prep
+          path: |
+            build/**
+            !build/frames/**
+            !build/out/**
+          if-no-files-found: error
+
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep
+          path: build
+
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright@1.65.0
+          npx playwright install --with-deps chromium
+
+      - name: Render shard
         working-directory: build
-        run: node render.mjs frames 0-591
+        env:
+          SHARD: ${{ matrix.shard }}
+          TOTAL_FRAMES: ${{ env.TOTAL_FRAMES }}
+          SHARD_SIZE: ${{ env.SHARD_SIZE }}
+        run: |
+          start=$(( SHARD * SHARD_SIZE ))
+          end=$(( (SHARD + 1) * SHARD_SIZE ))
+          (( end > TOTAL_FRAMES )) && end=$TOTAL_FRAMES
+          end=$(( end - 1 ))
+          echo "Rendering frames $start-$end"
+          node render.mjs "frames $start-$end"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shard }}
+          path: build/frames/**
+          if-no-files-found: error
+
+  encode:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep
+          path: build
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: build/frames
+          merge-multiple: true
 
       - name: Encode MP4
         working-directory: build
@@ -100,8 +180,8 @@ jobs:
           path: |
             build/out/soldier.mp4
             build/out/qa_sheet.jpg
-            build/work/phrases.json
           if-no-files-found: error
+
       - name: Publish result
         if: always()
         env:
