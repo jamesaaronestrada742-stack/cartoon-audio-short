@@ -178,6 +178,11 @@ jobs:
           path: build/frames
           merge-multiple: true
 
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Encode MP4
         working-directory: build
         run: bash "$GITHUB_WORKSPACE/tools/finish.sh" soldier
