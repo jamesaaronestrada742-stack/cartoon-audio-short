@@ -21,12 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      PROJ: \${{ github.workspace }}/build
+      PROJ: ${{ github.workspace }}/build
     outputs:
-      story: \${{ steps.request.outputs.story }}
-      total_frames: \${{ steps.request.outputs.total_frames }}
-      parts: \${{ steps.request.outputs.parts }}
-      all_parts: \${{ steps.request.outputs.all_parts }}
+      story: ${{ steps.request.outputs.story }}
+      total_frames: ${{ steps.request.outputs.total_frames }}
+      parts: ${{ steps.request.outputs.parts }}
+      all_parts: ${{ steps.request.outputs.all_parts }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -113,8 +113,8 @@ jobs:
 
       - name: Generate voiceover
         env:
-          STORY: \${{ steps.request.outputs.story }}
-          TOTAL_FRAMES: \${{ steps.request.outputs.total_frames }}
+          STORY: ${{ steps.request.outputs.story }}
+          TOTAL_FRAMES: ${{ steps.request.outputs.total_frames }}
         run: |
           python3 - <<'PY'
           import json, os, pathlib, subprocess
@@ -146,7 +146,7 @@ jobs:
 
       - name: Set up project
         env:
-          STORY: \${{ steps.request.outputs.story }}
+          STORY: ${{ steps.request.outputs.story }}
         run: |
           bash tools/setup.sh "$PROJ" "$STORY"
           cp "example/$STORY/voice.mp3" "example/$STORY/script.txt" "$PROJ/"
@@ -175,7 +175,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: \${{ fromJSON(needs.prepare.outputs.parts) }}
+        part: ${{ fromJSON(needs.prepare.outputs.parts) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -193,9 +193,9 @@ jobs:
       - name: Render part
         working-directory: build
         env:
-          PART: \${{ matrix.part }}
-          TOTAL_FRAMES: \${{ needs.prepare.outputs.total_frames }}
-          SHARD_SIZE: \${{ env.SHARD_SIZE }}
+          PART: ${{ matrix.part }}
+          TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
+          SHARD_SIZE: ${{ env.SHARD_SIZE }}
         run: |
           start=$(( PART * SHARD_SIZE ))
           end=$(( start + SHARD_SIZE ))
@@ -205,7 +205,7 @@ jobs:
           node render.mjs frames "$start-$end"
       - uses: actions/upload-artifact@v4
         with:
-          name: frames-\${{ needs.prepare.outputs.story }}-\${{ matrix.part }}
+          name: frames-${{ needs.prepare.outputs.story }}-${{ matrix.part }}
           path: build/frames/**
           if-no-files-found: error
 
@@ -223,7 +223,7 @@ jobs:
         run: tar -xf prep.tar && rm prep.tar
       - uses: actions/download-artifact@v4
         with:
-          pattern: frames-\${{ needs.prepare.outputs.story }}-*
+          pattern: frames-${{ needs.prepare.outputs.story }}-*
           path: build/frames
           merge-multiple: true
       - name: Install ffmpeg
@@ -233,19 +233,19 @@ jobs:
       - name: Encode MP4
         working-directory: build
         env:
-          STORY: \${{ needs.prepare.outputs.story }}
+          STORY: ${{ needs.prepare.outputs.story }}
         run: bash "$GITHUB_WORKSPACE/tools/finish.sh" "$STORY"
       - uses: actions/upload-artifact@v4
         with:
-          name: \${{ needs.prepare.outputs.story }}-short
+          name: ${{ needs.prepare.outputs.story }}-short
           path: |
-            build/out/\${{ needs.prepare.outputs.story }}.mp4
+            build/out/${{ needs.prepare.outputs.story }}.mp4
             build/out/qa_sheet.jpg
           if-no-files-found: error
       - name: Publish result
         if: always()
         env:
-          GH_TOKEN: \${{ github.token }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
-          STORY: \${{ needs.prepare.outputs.story }}
-        run: bash ops/publish.sh "\${{ job.status }}" "build/out/$STORY.mp4" "\${{ github.run_id }}" "$STORY-v1" "$STORY.mp4"
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          STORY: ${{ needs.prepare.outputs.story }}
+        run: bash ops/publish.sh "${{ job.status }}" "build/out/$STORY.mp4" "${{ github.run_id }}" "$STORY-v1" "$STORY.mp4"
