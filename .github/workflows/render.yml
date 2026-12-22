@@ -21,12 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      PROJ: ${{ github.workspace }}/build
+      PROJ: \${{ github.workspace }}/build
     outputs:
-      story: ${{ steps.request.outputs.story }}
-      total_frames: ${{ steps.request.outputs.total_frames }}
-      parts: ${{ steps.request.outputs.parts }}
-      all_parts: ${{ steps.request.outputs.all_parts }}
+      story: \${{ steps.request.outputs.story }}
+      total_frames: \${{ steps.request.outputs.total_frames }}
+      parts: \${{ steps.request.outputs.parts }}
+      all_parts: \${{ steps.request.outputs.all_parts }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,21 +52,28 @@ jobs:
           if not isinstance(story, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", story):
               raise SystemExit("::error::request story must contain only letters, numbers, underscores, and hyphens")
           folder = pathlib.Path("example") / story
-          for name in ["story.js", "slots.json", "script.txt", "audio.py"]:
+          for name in ["story.js", "script.txt", "audio.py"]:
               if not (folder / name).is_file():
                   raise SystemExit(f"::error::missing file: {folder / name}")
-          try: slots = json.loads((folder / "slots.json").read_text())
-          except Exception as exc: raise SystemExit(f"::error::invalid {folder / 'slots.json'}: {exc}")
-          if not isinstance(slots, list):
-              raise SystemExit(f"::error::{folder / 'slots.json'} must contain a JSON list")
-          for i, slot in enumerate(slots):
-              if not isinstance(slot, dict) or not isinstance(slot.get("start"), (int, float)) or not isinstance(slot.get("end"), (int, float)):
-                  raise SystemExit(f"::error::invalid slot {i} in {folder / 'slots.json'}: expected numeric start and end")
-              if not math.isfinite(slot["start"]) or not math.isfinite(slot["end"]) or slot["start"] < 0 or slot["end"] <= slot["start"]:
-                  raise SystemExit(f"::error::invalid slot {i} in {folder / 'slots.json'}: end must be greater than start")
-          lines = [line.strip() for line in (folder / "script.txt").read_text().splitlines() if line.strip()]
-          if len(lines) != len(slots):
-              raise SystemExit(f"::error::line-count mismatch: {folder / 'script.txt'} has {len(lines)} non-empty lines but {folder / 'slots.json'} has {len(slots)} slots")
+          has_voice = (folder / "voice.mp3").is_file()
+          slots_path = folder / "slots.json"
+          if not has_voice or slots_path.is_file():
+              if not slots_path.is_file():
+                  raise SystemExit(f"::error::missing file: {slots_path} (required when voice.mp3 is not pre-supplied)")
+              try: slots = json.loads(slots_path.read_text())
+              except Exception as exc: raise SystemExit(f"::error::invalid {slots_path}: {exc}")
+              if not isinstance(slots, list):
+                  raise SystemExit(f"::error::{slots_path} must contain a JSON list")
+              for i, slot in enumerate(slots):
+                  if not isinstance(slot, dict) or not isinstance(slot.get("start"), (int, float)) or not isinstance(slot.get("end"), (int, float)):
+                      raise SystemExit(f"::error::invalid slot {i} in {slots_path}: expected numeric start and end")
+                  if not math.isfinite(slot["start"]) or not math.isfinite(slot["end"]) or slot["start"] < 0 or slot["end"] <= slot["start"]:
+                      raise SystemExit(f"::error::invalid slot {i} in {slots_path}: end must be greater than start")
+              lines = [line.strip() for line in (folder / "script.txt").read_text().splitlines() if line.strip()]
+              if len(lines) != len(slots):
+                  raise SystemExit(f"::error::line-count mismatch: {folder / 'script.txt'} has {len(lines)} non-empty lines but {slots_path} has {len(slots)} slots")
+          else:
+              print(f"Using pre-supplied {folder / 'voice.mp3'} (slots.json optional)")
           total_text = subprocess.check_output([
               "node", "--input-type=module", "-e",
               "import { pathToFileURL } from 'node:url'; const { TOTAL } = await import(pathToFileURL(process.argv[1])); if (!Number.isInteger(TOTAL) || TOTAL <= 0) throw new Error('story.js must export a positive integer TOTAL'); process.stdout.write(String(TOTAL));",
@@ -106,13 +113,17 @@ jobs:
 
       - name: Generate voiceover
         env:
-          STORY: ${{ steps.request.outputs.story }}
-          TOTAL_FRAMES: ${{ steps.request.outputs.total_frames }}
+          STORY: \${{ steps.request.outputs.story }}
+          TOTAL_FRAMES: \${{ steps.request.outputs.total_frames }}
         run: |
           python3 - <<'PY'
           import json, os, pathlib, subprocess
           story = os.environ["STORY"]
           folder = pathlib.Path("example") / story
+          output = folder / "voice.mp3"
+          if output.is_file():
+              print(f"Using existing {output} (skipping edge-tts and atempo)")
+              raise SystemExit(0)
           lines = [line.strip() for line in (folder / "script.txt").read_text().splitlines() if line.strip()]
           slots = json.loads((folder / "slots.json").read_text())
           total_seconds = int(os.environ["TOTAL_FRAMES"]) / 30
@@ -129,14 +140,13 @@ jobs:
               inputs += ['-i', f'/tmp/p{i}.wav']
               chains.append(f'[{i}]atempo={tempo:.3f},adelay={int(a * 1000)}:all=1[a{i}]')
           mix = ''.join(f'[a{i}]' for i in range(len(lines))) + f'amix=inputs={len(lines)}:normalize=0,apad[out]'
-          output = folder / "voice.mp3"
           run('ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(chains + [mix]),
               '-map', '[out]', '-t', str(total_seconds), '-ar', '48000', str(output))
           PY
 
       - name: Set up project
         env:
-          STORY: ${{ steps.request.outputs.story }}
+          STORY: \${{ steps.request.outputs.story }}
         run: |
           bash tools/setup.sh "$PROJ" "$STORY"
           cp "example/$STORY/voice.mp3" "example/$STORY/script.txt" "$PROJ/"
@@ -165,7 +175,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(needs.prepare.outputs.parts) }}
+        part: \${{ fromJSON(needs.prepare.outputs.parts) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -183,9 +193,9 @@ jobs:
       - name: Render part
         working-directory: build
         env:
-          PART: ${{ matrix.part }}
-          TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
-          SHARD_SIZE: ${{ env.SHARD_SIZE }}
+          PART: \${{ matrix.part }}
+          TOTAL_FRAMES: \${{ needs.prepare.outputs.total_frames }}
+          SHARD_SIZE: \${{ env.SHARD_SIZE }}
         run: |
           start=$(( PART * SHARD_SIZE ))
           end=$(( start + SHARD_SIZE ))
@@ -195,7 +205,7 @@ jobs:
           node render.mjs frames "$start-$end"
       - uses: actions/upload-artifact@v4
         with:
-          name: frames-${{ needs.prepare.outputs.story }}-${{ matrix.part }}
+          name: frames-\${{ needs.prepare.outputs.story }}-\${{ matrix.part }}
           path: build/frames/**
           if-no-files-found: error
 
@@ -213,7 +223,7 @@ jobs:
         run: tar -xf prep.tar && rm prep.tar
       - uses: actions/download-artifact@v4
         with:
-          pattern: frames-${{ needs.prepare.outputs.story }}-*
+          pattern: frames-\${{ needs.prepare.outputs.story }}-*
           path: build/frames
           merge-multiple: true
       - name: Install ffmpeg
@@ -223,19 +233,19 @@ jobs:
       - name: Encode MP4
         working-directory: build
         env:
-          STORY: ${{ needs.prepare.outputs.story }}
+          STORY: \${{ needs.prepare.outputs.story }}
         run: bash "$GITHUB_WORKSPACE/tools/finish.sh" "$STORY"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ needs.prepare.outputs.story }}-short
+          name: \${{ needs.prepare.outputs.story }}-short
           path: |
-            build/out/${{ needs.prepare.outputs.story }}.mp4
+            build/out/\${{ needs.prepare.outputs.story }}.mp4
             build/out/qa_sheet.jpg
           if-no-files-found: error
       - name: Publish result
         if: always()
         env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          STORY: ${{ needs.prepare.outputs.story }}
-        run: bash ops/publish.sh "${{ job.status }}" "build/out/$STORY.mp4" "${{ github.run_id }}" "$STORY-v1" "$STORY.mp4"
+          GH_TOKEN: \${{ github.token }}
+          GITHUB_REPOSITORY: \${{ github.repository }}
+          STORY: \${{ needs.prepare.outputs.story }}
+        run: bash ops/publish.sh "\${{ job.status }}" "build/out/$STORY.mp4" "\${{ github.run_id }}" "$STORY-v1" "$STORY.mp4"
