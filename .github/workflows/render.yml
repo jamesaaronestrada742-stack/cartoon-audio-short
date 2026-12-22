@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: render-main
+  cancel-in-progress: true
+
 env:
   TOTAL_FRAMES: 592
   SHARD_SIZE: 900
