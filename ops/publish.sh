@@ -14,7 +14,7 @@ cat > status.json <<EOF
 {"job":"$STATUS","run":"https://github.com/$REPO/actions/runs/$RUN","release":"$REL"}
 EOF
 git config user.name "github-actions[bot]"
-git config user.email "41898282+users.noreply.github.com"
+git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git add status.json
 git commit -qm "Record render status for run $RUN"
 git pull --rebase origin main
