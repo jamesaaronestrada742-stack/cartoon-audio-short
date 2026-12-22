@@ -168,7 +168,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: prep
-          path: build
+
+      - name: Unpack prep
+        run: tar -xf prep.tar && rm prep.tar
 
       - uses: actions/download-artifact@v4
         with:
