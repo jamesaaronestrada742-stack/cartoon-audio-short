@@ -2,7 +2,7 @@
 # Creates a story project: bash tools/setup.sh <project_dir> <story_name>
 # Needs: node >= 22.6 (type stripping), python3 + numpy, ffmpeg, git, Playwright Chromium.
 set -e
-KIT="$(cd "$(dirname "$0")/.." && pwd)"; P="\${1:?project dir}"; STORY="\${2:?story name}"
+KIT="$(cd "$(dirname "$0")/.." && pwd)"; P="${1:?project dir}"; STORY="${2:?story name}"
 STORY_DIR="$KIT/example/$STORY"
 [ -f "$STORY_DIR/story.js" ] || { echo "missing $STORY_DIR/story.js" >&2; exit 1; }
 [ -f "$STORY_DIR/audio.py" ] || { echo "missing $STORY_DIR/audio.py" >&2; exit 1; }
