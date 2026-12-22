@@ -144,7 +144,7 @@ jobs:
           (( end > TOTAL_FRAMES )) && end=$TOTAL_FRAMES
           end=$(( end - 1 ))
           echo "Rendering frames $start-$end"
-          node render.mjs "frames $start-$end"
+          node render.mjs frames "$start-$end"
 
       - uses: actions/upload-artifact@v4
         with:
