@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Encode frames + mix -> mp4, then QA.   bash finish.sh "Title Of Short"
 set -e; T="${1:-short}"; F="out/${T// /-}.mp4"
-LOUDNESS=$(ffmpeg -hide_banner -nostats -i mix_raw.wav -filter_complex ebur128=peak=true -f null - 2>&1 | awk '/^[[:space:]]*I:/ {v=$2} END {print v}')
+LOUDNESS=$(ffmpeg -hide_banner -nostats -i mix_raw.wav -filter_complex ebur128=peak=true -f null - 2>&1 | awk '/^[[:space:]]*I:/ {v=$2} /Integrated loudness:/ {for (i=1; i<=NF; i++) if ($i ~ /^-?[0-9]+([.][0-9]+)?$/) v=$i} END {print v}')
 [[ "$LOUDNESS" =~ ^-?[0-9]+([.][0-9]+)?$ ]] || { echo "Could not measure integrated loudness: $LOUDNESS" >&2; exit 1; }
 GAIN=$(awk -v i="$LOUDNESS" 'BEGIN { printf "%.6f", -14 - i }')
 echo "Integrated loudness: $LOUDNESS LUFS; applying linear gain: ${GAIN} dB"
