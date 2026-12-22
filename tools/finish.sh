@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Encode frames + mix -> mp4, then QA.   bash finish.sh "Title Of Short"
 set -e; T="${1:-short}"; F="out/${T// /-}.mp4"
-LOUDNESS=$(ffmpeg -hide_banner -nostats -i mix_raw.wav -af loudnorm=I=-14:TP=-1.0:LRA=11:print_format=json -f null - 2>&1 | sed -n 's/.*"input_i"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | tail -1)
-[[ "$LOUDNESS" =~ ^-?[0-9]+([.][0-9]+)?$ ]] || { echo "Could not measure integrated loudness: $LOUDNESS" >&2; exit 1; }
+mkdir -p out
+[[ -f mix_raw.wav ]] || { echo "mix_raw.wav missing in $(pwd):" >&2; ls -la >&2; exit 1; }
+LOUDNESS=$(ffmpeg -hide_banner -nostats -i mix_raw.wav -filter_complex ebur128=peak=true -f null - 2>&1 | awk '/^[[:space:]]*I:/ {v=$2} END {print v}')
+[[ "$LOUDNESS" =~ ^-?[0-9]+([.][0-9]+)?$ ]] || { echo "Could not measure integrated loudness: '$LOUDNESS'" >&2; ffmpeg -hide_banner -i mix_raw.wav -f null - 2>&1 | tail -20 >&2; exit 1; }
 GAIN=$(awk -v i="$LOUDNESS" 'BEGIN { printf "%.6f", -14 - i }')
 echo "Integrated loudness: $LOUDNESS LUFS; applying linear gain: ${GAIN} dB"
 ffmpeg -v error -y -i mix_raw.wav -af "volume=${GAIN}dB,alimiter=limit=0.8912509:level=disabled" -ar 48000 -ac 2 mix.wav
