@@ -231,7 +231,7 @@ export const actorsAt = (f, T) => {
       milo({ expr: f < 720 ? 'neutral' : 'nervous', R: 'reach', L: 'hip', look: 0.0, bob: Math.sin(f * 0.1) * 0.08 }, [-18.5, DECK, 0.35]);
       break;
     case 'bare':
-      milo({ expr: 'sad', L: 'hang', R: 'hang', look: 0.0 }, [-18.5, DECK, -0.15]);
+      milo({ expr: 'nervous', L: 'hang', R: 'hang', look: 0.0 }, [-18.5, DECK, -0.15]);
       break;
     case 'judge': {
       const t = smooth(ramp(f, 905, 1020));
@@ -245,10 +245,10 @@ export const actorsAt = (f, T) => {
     case 'laugh':
       r1({ expr: 'laugh', R: 'belly', L: 'point', bob: Math.sin(f * 0.3) * 0.2 }, R1_POS);
       r2({ expr: 'grin', L: 'point', R: 'belly', bob: Math.cos(f * 0.28) * 0.2 }, R2_POS);
-      milo({ expr: 'sad', look: 0.2 }, MILO_POS);
+      milo({ expr: 'nervous', look: 0.2 }, MILO_POS);
       break;
     case 'reveal':
-      king({ expr: 'angry', R: 'up', L: 'point', bob: f < 1140 ? 0.15 : 0 }, [-21.5, DECK, -0.1]);
+      king({ expr: 'stern', R: 'up', L: 'point', bob: f < 1140 ? 0.15 : 0 }, [-21.5, DECK, -0.1]);
       milo({ expr: 'shock', look: -0.4 }, [-18.4, DECK, 0.4]);
       break;
     case 'freeze':
