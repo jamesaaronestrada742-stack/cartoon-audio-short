@@ -1,17 +1,17 @@
-"""Synthesized playful comedy music (music.wav) + action SFX (sfx.wav) for The Two Stubborn Chefs.
-Outputs both 48 kHz mono 16-bit PCM WAVs required by mix.py (voice.mp3 + music.wav + sfx.wav).
+"""Synthesized music.wav + punchy synced sfx.wav for The Two Stubborn Chefs v2 (exact 53.767s = 1613 frames).
+Every SFX cue matches the real Orus voiceover timestamps millisecond-for-millisecond.
 """
 import numpy as np, wave
 
 SR = 48000
-DUR = 2100 / 30  # 70.0 s
-N = int(DUR * SR)
-rng = np.random.default_rng(42)
+DUR = 1613 / 30  # 53.7667 s
+N = int(round(DUR * SR))
+rng = np.random.default_rng(77)
 
 def place(buf, sig, t0, gain=1.0):
-    i = int(t0 * SR)
+    i = int(round(t0 * SR))
     j = min(N, i + len(sig))
-    if i < N and j > i:
+    if 0 <= i < N and j > i:
         buf[i:j] += sig[:j - i] * gain
 
 def lp(x, cutoff):
@@ -20,46 +20,82 @@ def lp(x, cutoff):
     X *= 1 / (1 + (f / cutoff) ** 4)
     return np.fft.irfft(X, len(x)).astype(np.float32)
 
-def pluck(freq, dur=0.28, amp=0.18):
+def pluck(freq, dur=0.26, amp=0.14):
     n = int(dur * SR)
     t = np.arange(n) / SR
-    env = np.exp(-t * 11.0)
-    sig = (np.sin(2 * np.pi * freq * t) + 0.35 * np.sin(2 * np.pi * 2 * freq * t) + 0.12 * np.sin(2 * np.pi * 3 * freq * t))
+    env = np.exp(-t * 10.5)
+    sig = np.sin(2*np.pi*freq*t) + 0.35*np.sin(4*np.pi*freq*t) + 0.12*np.sin(6*np.pi*freq*t)
     return (sig * env * amp).astype(np.float32)
+
+def chord(freqs, dur=1.6, amp=0.09):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    env = np.minimum(1, t / 0.04) * np.exp(-t * 1.9)
+    sig = sum(np.sin(2*np.pi*fr*t) for fr in freqs) / len(freqs)
+    return (sig * env * amp).astype(np.float32)
+
+def hat():
+    n = int(0.05 * SR)
+    t = np.arange(n) / SR
+    return (rng.standard_normal(n).astype(np.float32) * np.exp(-t * 85) * 0.035)
+
+def sack_slam():
+    n = int(0.28 * SR)
+    t = np.arange(n) / SR
+    thud = np.sin(2*np.pi*(95 - 50*t)*t) * np.exp(-t * 20)
+    rustle = lp(rng.standard_normal(n).astype(np.float32), 1400) * np.exp(-t * 28) * 0.35
+    return ((thud + rustle) * 0.65).astype(np.float32)
 
 def coin_clink():
     n = int(0.24 * SR)
     t = np.arange(n) / SR
-    s = (np.sin(2 * np.pi * 3150 * t) * 0.6 + np.sin(2 * np.pi * 4680 * t) * 0.4) * np.exp(-t * 22)
-    return (s * 0.25).astype(np.float32)
+    return ((np.sin(2*np.pi*3250*t)*0.55 + np.sin(2*np.pi*4820*t)*0.45) * np.exp(-t * 20) * 0.24).astype(np.float32)
 
-def bubble_pop(freq=280):
-    n = int(0.09 * SR)
-    t = np.arange(n) / SR
-    f = freq + 420 * (t / 0.09) ** 1.4
-    return (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / 0.09) * 0.14).astype(np.float32)
-
-def gavel_thud():
-    n = int(0.22 * SR)
-    t = np.arange(n) / SR
-    body = np.sin(2 * np.pi * (125 - 65 * t) * t) * np.exp(-t * 24)
-    snap = lp(rng.standard_normal(n).astype(np.float32), 1800) * np.exp(-t * 55) * 0.5
-    return ((body + snap) * 0.55).astype(np.float32)
-
-def salt_shimmer():
-    n = int(0.55 * SR)
-    t = np.arange(n) / SR
-    s = np.zeros(n, np.float32)
-    for k, fr in enumerate([2200, 2790, 3320, 4180]):
-        s += np.sin(2 * np.pi * fr * t) * np.exp(-np.maximum(0, t - k * 0.06) * 14) * (t >= k * 0.06)
-    return (s * 0.06).astype(np.float32)
-
-def cheer_swell(dur=3.8):
+def pour_glug(dur=0.85):
     n = int(dur * SR)
     t = np.arange(n) / SR
-    noise = lp(rng.standard_normal(n).astype(np.float32), 1250)
-    env = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 0.7
-    return (noise * env * 0.12).astype(np.float32)
+    mod = 0.5 + 0.5 * np.sin(2*np.pi*7.5*t)
+    return (lp(rng.standard_normal(n).astype(np.float32), 950) * mod * 0.14).astype(np.float32)
+
+def bubble_pop(freq=280):
+    n = int(0.08 * SR)
+    t = np.arange(n) / SR
+    f = freq + 460 * (t / 0.08) ** 1.35
+    return (np.sin(2*np.pi*np.cumsum(f)/SR) * np.sin(np.pi*t/0.08) * 0.16).astype(np.float32)
+
+def salt_chime():
+    n = int(0.65 * SR)
+    t = np.arange(n) / SR
+    s = np.zeros(n, np.float32)
+    for k, fr in enumerate([2349, 2960, 3520, 4698]):
+        s += np.sin(2*np.pi*fr*t) * np.exp(-np.maximum(0, t - k*0.055)*13) * (t >= k*0.055)
+    return (s * 0.075).astype(np.float32)
+
+def gavel_crack():
+    n = int(0.22 * SR)
+    t = np.arange(n) / SR
+    body = np.sin(2*np.pi*(145 - 80*t)*t) * np.exp(-t * 24)
+    snap = lp(rng.standard_normal(n).astype(np.float32), 2600) * np.exp(-t * 58) * 0.65
+    return ((body + snap) * 0.72).astype(np.float32)
+
+def cough_gag():
+    n = int(0.32 * SR)
+    t = np.arange(n) / SR
+    noise = lp(rng.standard_normal(n).astype(np.float32), 1350)
+    env = np.exp(-((t - 0.08)/0.045)**2) + 0.7*np.exp(-((t - 0.21)/0.045)**2)
+    return (noise * env * 0.28).astype(np.float32)
+
+def bowl_slide():
+    n = int(0.38 * SR)
+    t = np.arange(n) / SR
+    return (lp(rng.standard_normal(n).astype(np.float32), 1100) * np.sin(np.pi*t/0.38) * 0.12).astype(np.float32)
+
+def cheer_swell(dur=4.2):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    noise = lp(rng.standard_normal(n).astype(np.float32), 1500)
+    env = np.sin(np.pi * np.clip(t/dur, 0, 1)) ** 0.65
+    return (noise * env * 0.13).astype(np.float32)
 
 def write_wav(path, sig):
     sig = np.tanh(sig * 0.95) / np.tanh(0.95)
@@ -67,53 +103,51 @@ def write_wav(path, sig):
     sig[-fade:] *= np.linspace(1, 0, fade)
     pcm = (np.clip(sig, -1, 1) * 32767).astype(np.int16)
     with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes(pcm.tobytes())
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
     print("wrote", path, round(len(pcm) / SR, 2), "s")
 
-# ---------- music.wav: light plucked village groove (pauses cleanly before Taste 2 reveal!) ----------
+# ---------- music.wav: bouncy comedy score with silence drop on "Silence filled the hall" ----------
 music = np.zeros(N, np.float32)
-scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]  # C major pentatonic
-bass = [130.81, 146.83, 164.81, 196.00]
-beat = 0.42
+prog = [
+    [261.63, 329.63, 392.00],  # C
+    [293.66, 349.23, 440.00],  # Dm
+    [196.00, 246.94, 293.66],  # G
+    [261.63, 329.63, 392.00],  # C
+]
+beat = 0.36
 t = 0.0
 step = 0
 while t < DUR - 0.5:
-    # dramatic silent beat right before Bruno grins on Tomas's bowl (55.2-58.2s)
-    if not (55.2 <= t < 58.2):
-        note = scale[(step * 3 + (step // 4)) % len(scale)]
-        place(music, pluck(note, 0.30, 0.10), t, 1.0)
+    if not (42.5 <= t < 44.7):
+        ch = prog[(step // 8) % len(prog)]
+        note = ch[step % 3] * (2.0 if (step % 7 == 0) else 1.0)
+        place(music, pluck(note, 0.24, 0.085), t, 1.0)
         if step % 2 == 0:
-            place(music, pluck(bass[(step // 2) % len(bass)], 0.42, 0.11), t, 1.0)
+            place(music, pluck(ch[0] * 0.5, 0.34, 0.11), t, 1.0)
+        if step % 2 == 1:
+            place(music, hat(), t, 1.0)
     t += beat
     step += 1
+place(music, chord([261.63, 329.63, 392.00, 523.25], 4.6, 0.12), 48.6, 1.0)
 
-# ---------- sfx.wav: synced 1:1 to story.js cues ----------
+# ---------- sfx.wav: millisecond-locked to real Orus voiceover ----------
 sfx = np.zeros(N, np.float32)
-# Marco slams gold coins (~13.0s)
-for i in range(4):
-    place(sfx, coin_clink(), 13.0 + i * 0.09, 0.85)
-# Marco wild bubbling cauldron (15.3-25.5s)
-bt = 15.3
-while bt < 25.5:
-    place(sfx, bubble_pop(float(rng.uniform(220, 420))), bt, 0.75)
-    bt += float(rng.uniform(0.18, 0.34))
-# Tomas calm gentle simmer hiss (27.0-40.5s)
-hiss = lp(rng.standard_normal(int(13.5 * SR)).astype(np.float32), 680) * 0.035
-place(sfx, hiss, 27.0, 1.0)
-# Salt pinch shimmer (~36.0s)
-place(sfx, salt_shimmer(), 36.0, 1.0)
-# Hall gavel lower at Taste 1 (~42.5s)
-place(sfx, gavel_thud(), 42.6, 0.85)
-# Cough / recoil pop (~49.5s)
-place(sfx, bubble_pop(175), 49.5, 1.1)
-# Winning double gavel bang (60.8s & 62.1s)
-place(sfx, gavel_thud(), 60.8, 1.0)
-place(sfx, gavel_thud(), 62.1, 1.0)
-# Finale crowd cheer (65.0-69.5s)
-place(sfx, cheer_swell(4.4), 65.0, 1.0)
+place(sfx, sack_slam(), 10.8, 1.0)
+for i in range(5):
+    place(sfx, coin_clink(), 10.95 + i * 0.075, 0.85)
+place(sfx, pour_glug(1.1), 13.9, 1.0)
+bt = 16.4
+while bt < 19.3:
+    place(sfx, bubble_pop(float(rng.uniform(220, 440))), bt, 0.85)
+    bt += float(rng.uniform(0.14, 0.26))
+place(sfx, lp(rng.standard_normal(int(4.6 * SR)).astype(np.float32), 720) * 0.045, 22.2, 1.0)
+place(sfx, salt_chime(), 27.1, 1.0)
+place(sfx, gavel_crack(), 31.0, 0.85)
+place(sfx, cough_gag(), 37.7, 1.0)
+place(sfx, bowl_slide(), 38.7, 1.0)
+place(sfx, gavel_crack(), 46.55, 1.05)
+place(sfx, gavel_crack(), 47.45, 1.05)
+place(sfx, cheer_swell(4.3), 48.9, 1.0)
 
 write_wav("music.wav", music)
 write_wav("sfx.wav", sfx)
