@@ -1,20 +1,10 @@
-"""Synthesized dusk breeze + ocean waves + cheer SFX for Harbor Warning, mixed under voice.mp3."""
-import numpy as np, subprocess, wave
+"""Synthesized music bed (music.wav) + dusk/ocean SFX (sfx.wav) for Harbor Warning."""
+import numpy as np, wave
 
 SR = 48000
-DUR = 450 / 30
+DUR = 410 / 30
 N = int(DUR * SR)
 rng = np.random.default_rng(19)
-
-def load_voice():
-    raw = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", "voice.mp3", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
-        capture_output=True
-    ).stdout
-    v = np.frombuffer(raw, np.float32).copy()
-    out = np.zeros(N, np.float32)
-    out[:min(N, len(v))] = v[:N]
-    return out
 
 def lp_fast(x, cutoff):
     X = np.fft.rfft(x)
@@ -28,42 +18,41 @@ def place(buf, sig, t0, gain=1.0):
     if i < N and j > i:
         buf[i:j] += sig[:j - i] * gain
 
-def surf(dur):
+def save_wav(path, sig):
+    pcm = (np.clip(sig, -1, 1) * 32767).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+
+# Soft atmospheric music bed (low warm pad chord progression)
+t = np.arange(N, dtype=np.float32) / SR
+music = np.zeros(N, dtype=np.float32)
+chords = [(0.0, 4.3, [146.83, 220.0, 261.63]), (4.3, 4.85, [130.81, 196.0, 246.94]), (9.15, DUR - 9.15, [174.61, 220.0, 261.63])]
+for t0, dur, freqs in chords:
     n = int(dur * SR)
-    t = np.arange(n) / SR
-    noise = lp_fast(rng.standard_normal(n).astype(np.float32), 420)
-    mod = 0.55 + 0.45 * np.sin(2 * np.pi * 0.28 * t)
-    return noise * mod * 0.14
+    tc = np.arange(n, dtype=np.float32) / SR
+    env = np.minimum(1.0, tc / 0.4) * np.minimum(1.0, (dur - tc) / 0.4)
+    pad = sum(np.sin(2 * np.pi * f * tc) for f in freqs) / len(freqs)
+    place(music, (pad * env * 0.12).astype(np.float32), t0, 1.0)
 
-def lantern_flicker():
-    n = int(0.18 * SR)
-    t = np.arange(n) / SR
-    return (np.sin(2 * np.pi * 160 * t) * np.exp(-t * 28)).astype(np.float32) * 0.25
-
-sfx = np.zeros(N, np.float32)
-# Dusk breeze during street scene (0-4.5s)
-breeze = lp_fast(rng.standard_normal(int(4.5 * SR)).astype(np.float32), 260) * 0.06
+# SFX track: dusk breeze + lantern flicker + ocean surf
+sfx = np.zeros(N, dtype=np.float32)
+breeze = lp_fast(rng.standard_normal(int(4.3 * SR)).astype(np.float32), 260) * 0.08
 place(sfx, breeze, 0.0, 1.0)
+
 for i in range(5):
-    place(sfx, lantern_flicker(), 0.8 + i * 0.72, 0.6)
-# Ocean surf across coast shots (4.5-15.0s)
-place(sfx, surf(10.5), 4.5, 1.0)
+    nf = int(0.16 * SR)
+    tf = np.arange(nf, dtype=np.float32) / SR
+    pop = (np.sin(2 * np.pi * 160 * tf) * np.exp(-tf * 28)).astype(np.float32) * 0.18
+    place(sfx, pop, 0.8 + i * 0.65, 1.0)
 
-voice = load_voice()
-ve = np.abs(voice)
-k = int(0.05 * SR)
-ve = np.convolve(ve, np.ones(k) / k, "same")
-mx = float(ve.max()) if ve.max() > 0 else 1.0
-duck = 1 - 0.35 * np.clip(ve / (mx * 0.25), 0, 1)
+ns = int((DUR - 4.3) * SR)
+ts = np.arange(ns, dtype=np.float32) / SR
+surf = lp_fast(rng.standard_normal(ns).astype(np.float32), 420) * (0.55 + 0.45 * np.sin(2 * np.pi * 0.28 * ts)) * 0.16
+place(sfx, surf.astype(np.float32), 4.3, 1.0)
 
-mix = voice + sfx * duck
-mix = np.tanh(mix * 0.95) / np.tanh(0.95)
-fade = int(0.04 * SR)
-mix[-fade:] *= np.linspace(1, 0, fade)
-pcm = (np.clip(mix, -1, 1) * 32767).astype(np.int16)
-with wave.open("mix_raw.wav", "wb") as w:
-    w.setnchannels(1)
-    w.setsampwidth(2)
-    w.setframerate(SR)
-    w.writeframes(pcm.tobytes())
-print("ok", len(pcm) / SR)
+save_wav("music.wav", music)
+save_wav("sfx.wav", sfx)
+print("ok music.wav + sfx.wav", N / SR)
