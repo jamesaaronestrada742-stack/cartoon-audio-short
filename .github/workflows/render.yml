@@ -56,24 +56,10 @@ jobs:
               if not (folder / name).is_file():
                   raise SystemExit(f"::error::missing file: {folder / name}")
           has_voice = (folder / "voice.mp3").is_file()
-          slots_path = folder / "slots.json"
-          if not has_voice or slots_path.is_file():
-              if not slots_path.is_file():
-                  raise SystemExit(f"::error::missing file: {slots_path} (required when voice.mp3 is not pre-supplied)")
-              try: slots = json.loads(slots_path.read_text())
-              except Exception as exc: raise SystemExit(f"::error::invalid {slots_path}: {exc}")
-              if not isinstance(slots, list):
-                  raise SystemExit(f"::error::{slots_path} must contain a JSON list")
-              for i, slot in enumerate(slots):
-                  if not isinstance(slot, dict) or not isinstance(slot.get("start"), (int, float)) or not isinstance(slot.get("end"), (int, float)):
-                      raise SystemExit(f"::error::invalid slot {i} in {slots_path}: expected numeric start and end")
-                  if not math.isfinite(slot["start"]) or not math.isfinite(slot["end"]) or slot["start"] < 0 or slot["end"] <= slot["start"]:
-                      raise SystemExit(f"::error::invalid slot {i} in {slots_path}: end must be greater than start")
-              lines = [line.strip() for line in (folder / "script.txt").read_text().splitlines() if line.strip()]
-              if len(lines) != len(slots):
-                  raise SystemExit(f"::error::line-count mismatch: {folder / 'script.txt'} has {len(lines)} non-empty lines but {slots_path} has {len(slots)} slots")
-          else:
+          if has_voice:
               print(f"Using pre-supplied {folder / 'voice.mp3'} (slots.json optional)")
+          else:
+              print(f"No pre-supplied voice found; Gemini TTS will generate {folder / 'voice.mp3'} (slots.json optional)")
           total_text = subprocess.check_output([
               "node", "--input-type=module", "-e",
               "import { pathToFileURL } from 'node:url'; const { TOTAL } = await import(pathToFileURL(process.argv[1])); if (!Number.isInteger(TOTAL) || TOTAL <= 0) throw new Error('story.js must export a positive integer TOTAL'); process.stdout.write(String(TOTAL));",
@@ -109,39 +95,118 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          pip install numpy pillow edge-tts==7.2.3
+          pip install numpy pillow
 
       - name: Generate voiceover
         env:
           STORY: ${{ steps.request.outputs.story }}
           TOTAL_FRAMES: ${{ steps.request.outputs.total_frames }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python3 - <<'PY'
-          import json, os, pathlib, subprocess
+          import base64, json, os, pathlib, subprocess, sys, urllib.error, urllib.request
+
           story = os.environ["STORY"]
           folder = pathlib.Path("example") / story
           output = folder / "voice.mp3"
           if output.is_file():
-              print(f"Using existing {output} (skipping edge-tts and atempo)")
+              print(f"Using existing {output} (skipping Gemini TTS)")
               raise SystemExit(0)
-          lines = [line.strip() for line in (folder / "script.txt").read_text().splitlines() if line.strip()]
-          slots = json.loads((folder / "slots.json").read_text())
-          total_seconds = int(os.environ["TOTAL_FRAMES"]) / 30
-          run = lambda *args: subprocess.run(args, check=True)
-          trim = 'silenceremove=start_periods=1:start_threshold=-45dB,areverse'
-          inputs, chains = [], []
-          for i, (text, slot) in enumerate(zip(lines, slots)):
-              a, b = float(slot["start"]), float(slot["end"])
-              run('edge-tts', '--voice', 'en-US-GuyNeural', '--text', text, '--write-media', f'/tmp/p{i}.mp3')
-              run('ffmpeg', '-v', 'error', '-y', '-i', f'/tmp/p{i}.mp3', '-af', f'{trim},{trim}', f'/tmp/p{i}.wav')
-              dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'/tmp/p{i}.wav']))
-              tempo = min(1.6, max(0.9, dur / (b - a)))
-              print(f'{i}: {dur:.2f}s into {b - a:.2f}s, tempo {tempo:.2f}')
-              inputs += ['-i', f'/tmp/p{i}.wav']
-              chains.append(f'[{i}]atempo={tempo:.3f},adelay={int(a * 1000)}:all=1[a{i}]')
-          mix = ''.join(f'[a{i}]' for i in range(len(lines))) + f'amix=inputs={len(lines)}:normalize=0,apad[out]'
-          run('ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(chains + [mix]),
-              '-map', '[out]', '-t', str(total_seconds), '-ar', '48000', str(output))
+
+          api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+          if not api_key:
+              raise SystemExit("::error::GEMINI_API_KEY secret is empty; configure it in repository Actions secrets.")
+
+          prompt = (folder / "script.txt").read_text(encoding="utf-8").strip()
+          if not prompt:
+              raise SystemExit(f"::error::script is empty: {folder / 'script.txt'}")
+
+          payload = {
+              "contents": [{"parts": [{"text": prompt}]}],
+              "generationConfig": {
+                  "responseModalities": ["AUDIO"],
+                  "speechConfig": {
+                      "voiceConfig": {
+                          "prebuiltVoiceConfig": {"voiceName": "Orus"}
+                      }
+                  }
+              }
+          }
+
+          def request_model(model):
+              url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+              req = urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=300) as response:
+                      return json.loads(response.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  body = exc.read().decode("utf-8", errors="replace")
+                  try:
+                      detail = json.loads(body).get("error", {}).get("message", body)
+                  except Exception:
+                      detail = body
+                  unavailable = exc.code == 404 or (
+                      exc.code == 400 and any(term in detail.lower() for term in
+                          ("model not found", "not supported for generatecontent", "is not available"))
+                  )
+                  if unavailable:
+                      return None
+                  raise RuntimeError(f"Gemini API request failed (HTTP {exc.code}): {detail}") from None
+              except urllib.error.URLError as exc:
+                  raise RuntimeError(f"Gemini API connection failed: {exc.reason}") from None
+
+          model = "gemini-3.8-flash-tts"
+          result = request_model(model)
+          if result is None:
+              print(f"{model} unavailable; trying gemini-2.5-flash-preview-tts")
+              model = "gemini-2.5-flash-preview-tts"
+              result = request_model(model)
+              if result is None:
+                  raise SystemExit("::error::Both Gemini TTS models are unavailable.")
+
+          if isinstance(result, dict) and result.get("error"):
+              err = result["error"]
+              raise SystemExit(f"::error::Gemini API returned an error: {err.get('message', err)}")
+
+          try:
+              parts = result["candidates"][0]["content"]["parts"]
+              audio_part = next(p["inlineData"] for p in parts if isinstance(p, dict) and "inlineData" in p)
+              audio_bytes = base64.b64decode(audio_part["data"], validate=True)
+              mime_type = audio_part.get("mimeType", "").lower()
+          except Exception as exc:
+              raise SystemExit(f"::error::Gemini response did not contain valid inline audio: {exc}")
+
+          if not audio_bytes:
+              raise SystemExit("::error::Gemini returned empty audio data.")
+
+          raw_path = pathlib.Path("/tmp/gemini_orus_audio")
+          raw_path.write_bytes(audio_bytes)
+          ffmpeg = ["ffmpeg", "-v", "error", "-y"]
+          if audio_bytes[:4] == b"RIFF" or "wav" in mime_type:
+              ffmpeg += ["-i", str(raw_path)]
+          elif "pcm" in mime_type or "l16" in mime_type or not mime_type:
+              ffmpeg += ["-f", "s16le", "-ar", "24000", "-ac", "1", "-i", str(raw_path)]
+          else:
+              raise SystemExit(f"::error::Unsupported Gemini audio mimeType: {mime_type}")
+
+          ffmpeg += ["-vn", "-ar", "48000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "64k", str(output)]
+          try:
+              subprocess.run(ffmpeg, check=True)
+          except subprocess.CalledProcessError:
+              raise SystemExit("::error::ffmpeg failed to convert Gemini audio to 48 kHz mono MP3.") from None
+
+          duration = float(subprocess.check_output([
+              "ffprobe", "-v", "error", "-show_entries", "format=duration",
+              "-of", "default=noprint_wrappers=1:nokey=1", str(output)
+          ], text=True).strip())
+          if duration <= 0:
+              raise SystemExit("::error::Generated MP3 has invalid duration.")
+          print(f"Generated {output} with Gemini model {model}; exact ffprobe duration: {duration:.6f}s")
           PY
 
       - name: Set up project
