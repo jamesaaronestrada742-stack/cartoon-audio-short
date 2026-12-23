@@ -1,8 +1,15 @@
-export const FPS = 30, TOTAL = 450;
+// 15-second multi-scene test: "The Harbor Warning" (street -> coast)
+// Synced to exact Gemini TTS (Orus) timing (13.66 s, 410 frames @ 30 fps):
+//   0.00- 1.35 s (  0- 40): "Down the cobblestone street,"
+//   1.55- 3.42 s ( 46-102): "every lantern flickered out at dusk."
+//   4.32- 8.37 s (129-250): "Out on the rocky coast, the red lighthouse swung a beam across dark waves."
+//   9.15-13.66 s (274-409): "Two fishermen cheered as their small boat cleared the breakers into calm harbor water."
+
+export const FPS = 30, TOTAL = 410;
 export const SHOTS = [
-  { id: 'street_lamps', a: 0, b: 134, light: 'dusk' },
-  { id: 'lighthouse', a: 135, b: 299, light: 'harbor' },
-  { id: 'boat_cheer', a: 300, b: 449, light: 'harbor' },
+  { id: 'street_lamps', a: 0, b: 128, light: 'dusk' },
+  { id: 'lighthouse', a: 129, b: 273, light: 'harbor' },
+  { id: 'boat_cheer', a: 274, b: 409, light: 'harbor' },
 ];
 export const shotAt = (f) => SHOTS.find((s) => f >= s.a && f <= s.b) || SHOTS[SHOTS.length - 1];
 
@@ -35,18 +42,18 @@ export const lightFor = (S) => ({ ...LIGHTS[S.light] });
 const CAMS = {
   street_lamps: [
     { f: 0, pos: [-18, 2.2, 1.5], look: [8, 2.5, -2.5], fov: 44 },
-    { f: 70, pos: [-8, 2.1, 1.2], look: [12, 2.7, -3.2], fov: 42 },
-    { f: 134, pos: [-1, 2.0, 0.8], look: [14, 2.9, -4.0], fov: 40 },
+    { f: 64, pos: [-8, 2.1, 1.2], look: [12, 2.7, -3.2], fov: 42 },
+    { f: 128, pos: [-1, 2.0, 0.8], look: [14, 2.9, -4.0], fov: 40 },
   ],
   lighthouse: [
-    { f: 135, pos: [-8, 7.5, 28], look: [24, 11.5, -26], fov: 46 },
-    { f: 220, pos: [4, 6.2, 18], look: [30, 12.2, -30], fov: 42 },
-    { f: 299, pos: [10, 5.4, 12], look: [32, 13.0, -31], fov: 38 },
+    { f: 129, pos: [-8, 7.5, 28], look: [24, 11.5, -26], fov: 46 },
+    { f: 205, pos: [4, 6.2, 18], look: [30, 12.2, -30], fov: 42 },
+    { f: 273, pos: [10, 5.4, 12], look: [32, 13.0, -31], fov: 38 },
   ],
   boat_cheer: [
-    { f: 300, pos: [-2.8, 2.6, 5.5], look: [0.5, 1.7, -4.5], fov: 44 },
-    { f: 380, pos: [-1.4, 2.4, 3.8], look: [1.6, 1.8, -5.0], fov: 40 },
-    { f: 449, pos: [0.2, 2.2, 2.6], look: [2.8, 1.9, -5.5], fov: 38 },
+    { f: 274, pos: [-2.8, 2.6, 5.5], look: [0.5, 1.7, -4.5], fov: 44 },
+    { f: 345, pos: [-1.4, 2.4, 3.8], look: [1.6, 1.8, -5.0], fov: 40 },
+    { f: 409, pos: [0.2, 2.2, 2.6], look: [2.8, 1.9, -5.5], fov: 38 },
   ],
 };
 
@@ -70,7 +77,7 @@ export const camAt = (f) => {
       }
     }
   }
-  c.flash = f >= 135 && f < 139 ? (1 - (f - 135) / 4) * 0.35 : 0;
+  c.flash = f >= 129 && f < 133 ? (1 - (f - 129) / 4) * 0.35 : 0;
   return c;
 };
 
@@ -85,7 +92,7 @@ export const dofAt = (f) => {
 
 // ---------- animated boat helper ----------
 const boatPos = (f) => {
-  const t = ramp(f, 300, 449);
+  const t = ramp(f, 274, 409);
   const x = lerp(-4.5, 2.2, smooth(t));
   const z = lerp(-8.5, -4.2, smooth(t));
   const y = 0.05 + Math.sin(f * 0.14) * 0.08;
@@ -95,7 +102,6 @@ const boatPos = (f) => {
 // ---------- bespoke 3D hook: lighthouse beam + wooden boat ----------
 let _beamPivot = null, _boat = null;
 export function buildScene({ THREE, M, toon, add, box, tbox, customWorld }) {
-  // Rotating translucent lighthouse beam anchored at the coast lighthouse lantern
   _beamPivot = new THREE.Group();
   _beamPivot.position.set(34, 18.0, -32);
   customWorld.add(_beamPivot);
@@ -111,7 +117,6 @@ export function buildScene({ THREE, M, toon, add, box, tbox, customWorld }) {
   const core = add(new THREE.SphereGeometry(1.5, 14, 10), new THREE.MeshBasicMaterial({ color: '#fff3b8', fog: false }), 0, 0, 0, _beamPivot, { cast: false });
   core.userData.ndSkip = true;
 
-  // Small wooden fishing boat resting on the harbor water
   _boat = new THREE.Group();
   customWorld.add(_boat);
   add(tbox(4.6, 0.55, 2.0, 1.5), M.wood, 0, 0.25, 0, _boat);
@@ -128,7 +133,7 @@ export function updateScene(f, S) {
   const showCoastExtras = S.scene === 'coast';
   if (_beamPivot) {
     _beamPivot.visible = showCoastExtras;
-    _beamPivot.rotation.y = -0.8 + (f - 135) * 0.032;
+    _beamPivot.rotation.y = -0.8 + (f - 129) * 0.032;
   }
   if (_boat) {
     _boat.visible = showCoastExtras;
@@ -139,15 +144,14 @@ export function updateScene(f, S) {
   }
 }
 
-// ---------- world state (switches street -> coast + keepCustom for boat & beam) ----------
+// ---------- world state ----------
 export const worldAt = (f) => {
   const S = shotAt(f);
   if (S.id === 'street_lamps') {
-    // Flickering lantern glow orbs down the street that turn off one by one
     const props = [];
     [-14.6, -5.1, 4.4, 13.9, 23.4].forEach((lx, i) => {
-      const offAt = 24 + i * 22;
-      const alive = f < offAt || (f < offAt + 12 && f % 4 < 2);
+      const offAt = 46 + i * 14;
+      const alive = f < offAt || (f < offAt + 10 && f % 4 < 2);
       if (alive) {
         props.push({ type: 'sphere', x: lx, y: 4.0, z: -4.6, r: 0.42, color: '#ffdf78' });
       }
@@ -165,7 +169,6 @@ const q = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
 export const actorsAt = (f, T) => {
   const S = shotAt(f), out = [];
   if (S.id === 'street_lamps') {
-    // Villager glancing up as the street lanterns flicker out
     out.push(R(T, 'civA', {
       seed: 14, expr: f > 55 ? 'shock' : 'nervous', look: 0.4, blink: blinkAt(f, 14),
       L: f > 60 ? 'cheek' : 'hang', R: 'hang', facing: 1,
@@ -187,7 +190,7 @@ export const actorsAt = (f, T) => {
 export const fxAt = (f, T) => {
   const S = shotAt(f), out = [];
   if (S.id === 'lighthouse' || S.id === 'boat_cheer') {
-    const t = q(((f - 135) * 0.04) % 1, 2);
+    const t = q(((f - 129) * 0.04) % 1, 2);
     out.push({
       key: 'splash' + t,
       draw: (p) => { p.g.translate(0, 120); p.g.scale(0.8, 0.8); T.fxSplash(p, t); },
