@@ -31,7 +31,9 @@ const M = {
   hill: toon({ color: '#7aa64c' }), hillFar: toon({ color: '#86ad60' }), mount: toon({ color: '#8fa7b8' }), snow: toon({ color: '#f4f6fa' }),
   iron: toon({ color: '#5c5a57' }), bronze: toon({ color: '#b08a4a' }), gold: toon({ color: '#e6b83c' }), wood: toon({ color: '#7a5434' }), door: toon({ color: '#5a3a24' }),
   window: toon({ color: '#2b2430' }), red: toon({ color: '#b8282b' }), cream: toon({ color: '#f3ead7' }), terracotta: toon({ color: '#b95a3c' }),
-  sand: toon({ color: '#e2cc9b' }), cobble: texM(P.stone(22), 12, 12, '#d8d2c7'), floorWood: texM(P.planks(12), 4, 4, '#d9b991'),
+  sand: texM(P.dirt(28), 16, 4, '#edd3a2'), cobble: texM(P.stone(22), 20, 1.8, '#cfc7ba'), sidewalk: texM(P.stone(15), 24, 0.8, '#ddd4c4'),
+  towerWhite: texM(P.stone(31), 2, 2, '#f2ede4'), towerRed: texM(P.stone(32), 2, 1, '#c4322d'), foam: toon({ color: '#eef7ff' }),
+  floorWood: texM(P.planks(12), 4, 4, '#d9b991'),
   wallWarm: texM(P.plaster(24), 2, 2, '#efe2cc'), bread: toon({ color: '#c88337' }), butter: toon({ color: '#f4d95c' }),
   awningRed: toon({ color: '#b8322c' }), awningBlue: toon({ color: '#2e5d88' }), awningGreen: toon({ color: '#3b7a48' }),
 };
@@ -98,11 +100,21 @@ function addPine(parent, x, z, h = 6, y = 0) {
 function addHouse(parent, x, z, w, d, h, rot = 0, mat = M.plaster, y = 0) {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; parent.add(g);
   add(tbox(w, h, d, 2), mat, 0, h / 2, 0, g);
-  const rf = add(new THREE.ConeGeometry(Math.hypot(w, d) / 2 + 0.5, 1.8, 4), M.roof, 0, h + 0.9, 0, g);
+  add(tbox(w + 0.35, 0.24, d + 0.35, 2), M.beamDark, 0, h + 0.02, 0, g);
+  const rf = add(new THREE.ConeGeometry(Math.hypot(w, d) / 2 + 0.65, 2.0, 4), M.roof, 0, h + 1.1, 0, g);
   rf.rotation.y = Math.PI / 4;
   rf.scale.set(w / Math.hypot(w, d) * 1.414, 1, d / Math.hypot(w, d) * 1.414);
-  add(box(0.9, 1.8, 0.1), M.door, 0, 0.9, d / 2 + 0.03, g, { cast: false });
-  for (const s of [-1, 1]) add(box(0.6, 0.7, 0.1), M.window, s * w * 0.3, h * 0.62, d / 2 + 0.03, g, { cast: false });
+  // door + wooden frame + lintel
+  add(box(1.12, 1.98, 0.14), M.beam, 0, 0.99, d / 2 + 0.02, g, { cast: false });
+  add(box(0.88, 1.84, 0.1), M.door, 0, 0.92, d / 2 + 0.06, g, { cast: false });
+  add(box(1.32, 0.16, 0.22), M.beamDark, 0, 2.02, d / 2 + 0.06, g, { cast: false });
+  // framed windows with sills
+  for (const s of [-1, 1]) {
+    const wx = s * w * 0.29, wy = h * 0.62;
+    add(box(0.82, 0.92, 0.12), M.beam, wx, wy, d / 2 + 0.02, g, { cast: false });
+    add(box(0.62, 0.72, 0.1), M.window, wx, wy, d / 2 + 0.05, g, { cast: false });
+    add(box(0.94, 0.12, 0.2), M.stone, wx, wy - 0.5, d / 2 + 0.06, g, { cast: false });
+  }
   return g;
 }
 function addHillsAndMountains(parent, seed = 44, baseY = -12) {
@@ -259,6 +271,7 @@ const squareWorld = new THREE.Group(); squareWorld.visible = false; scene.add(sq
 {
   const g = add(new THREE.PlaneGeometry(420, 420), M.grass, 0, -0.02, 0, squareWorld, { cast: false }); g.rotation.x = -Math.PI / 2;
   const plaza = add(new THREE.PlaneGeometry(34, 30), M.cobble, 0, 0.01, 0, squareWorld, { cast: false }); plaza.rotation.x = -Math.PI / 2;
+  // surrounding plaster/stone village houses framing the square
   addHouse(squareWorld, -14, -13, 8, 5.5, 5.4, 0, M.plaster, 0);
   addHouse(squareWorld, -4, -14, 7.5, 5.5, 6.2, 0.04, M.plaster2, 0);
   addHouse(squareWorld, 6, -14, 8, 5.5, 5.0, -0.04, M.plaster, 0);
@@ -267,15 +280,18 @@ const squareWorld = new THREE.Group(); squareWorld.visible = false; scene.add(sq
   addHouse(squareWorld, -18, 9, 6, 7, 4.8, Math.PI / 2, M.plaster, 0);
   addHouse(squareWorld, 18, -1, 6, 8, 5.5, -Math.PI / 2, M.plaster, 0);
   addHouse(squareWorld, 18, 9, 6, 7, 4.9, -Math.PI / 2, M.plaster2, 0);
+  // bakery/shop awnings on back row
   const awMats = [M.awningRed, M.awningBlue, M.awningGreen];
   [[-10.5, -9.8], [0, -10.8], [9.8, -10.3]].forEach(([x, z], i) => {
     const aw = add(tbox(4.2, 0.16, 2.2, 1), awMats[i % 3], x, 2.7, z, squareWorld);
     aw.rotation.x = 0.25;
   });
+  // low stone fountain rim off-center in background so center stage stays clear
   const ftn = new THREE.Group(); ftn.position.set(0, 0, -7.8); squareWorld.add(ftn);
   add(new THREE.CylinderGeometry(1.7, 1.9, 0.65, 16), M.stone, 0, 0.32, 0, ftn);
   add(new THREE.CylinderGeometry(0.28, 0.36, 1.4, 10), M.marble, 0, 1.0, 0, ftn);
   add(new THREE.CylinderGeometry(0.85, 0.55, 0.22, 12), M.marbleTop, 0, 1.65, 0, ftn);
+  // trees & hills
   [[-23, -18], [-12, -23], [12, -22], [24, -17], [-25, 4], [25, 5], [-19, 20], [20, 20]].forEach(([x, z], i) =>
     (i % 2 ? addCypress : addPine)(squareWorld, x, z, 6 + (i % 3), 0));
   addHillsAndMountains(squareWorld, 71, -14);
@@ -286,20 +302,25 @@ const courtyardWorld = new THREE.Group(); courtyardWorld.visible = false; scene.
 {
   const g = add(new THREE.PlaneGeometry(420, 420), M.grass, 0, -0.02, 0, courtyardWorld, { cast: false }); g.rotation.x = -Math.PI / 2;
   const floor = add(new THREE.PlaneGeometry(36, 36), M.marbleTop, 0, 0.01, 0, courtyardWorld, { cast: false }); floor.rotation.x = -Math.PI / 2;
+  // red royal runner leading to dais
   const runner = add(new THREE.PlaneGeometry(3.2, 22), M.red, 0, 0.02, 0, courtyardWorld, { cast: false }); runner.rotation.x = -Math.PI / 2;
+  // palace back wall + colonnade arches
   add(tbox(36, 11, 1.6, 2.5), M.stone, 0, 5.5, -14, courtyardWorld);
   for (const x of [-15, 15]) {
     add(tbox(4.8, 15, 4.8, 2), M.stone, x, 7.5, -13, courtyardWorld);
     const roof = add(new THREE.ConeGeometry(3.8, 3.2, 4), M.roof, x, 16.6, -13, courtyardWorld); roof.rotation.y = Math.PI / 4;
   }
+  // central throne dais at z = -8.8
   add(tbox(7.2, 0.4, 5.2, 2), M.marbleTop, 0, 0.2, -9.2, courtyardWorld);
   add(tbox(5.6, 0.4, 4.0, 2), M.marbleTop, 0, 0.6, -9.5, courtyardWorld);
+  // side colonnades (wide clear center)
   const colG = new THREE.CylinderGeometry(0.45, 0.5, 6.2, 12); colG.translate(0, 3.1, 0);
   for (const s of [-1, 1]) {
     for (let z = -10; z <= 10; z += 5) add(colG, M.marble, s * 11.5, 0, z, courtyardWorld);
     add(tbox(1.4, 0.9, 24, 2), M.marbleTop, s * 11.5, 6.65, 0, courtyardWorld);
     add(tbox(0.8, 1.0, 24, 2), M.stone, s * 13.5, 0.5, 0, courtyardWorld);
   }
+  // royal banners on back wall
   for (const x of [-6, 6]) {
     add(tbox(1.5, 4.6, 0.12, 1), M.red, x, 6.8, -13.1, courtyardWorld, { cast: false });
     add(tbox(1.5, 0.3, 0.15, 1), M.gold, x, 9.1, -13.1, courtyardWorld, { cast: false });
@@ -312,13 +333,17 @@ const courtyardWorld = new THREE.Group(); courtyardWorld.visible = false; scene.
 const interiorWorld = new THREE.Group(); interiorWorld.visible = false; scene.add(interiorWorld);
 {
   const floor = add(new THREE.PlaneGeometry(24, 20), M.floorWood, 0, 0, 0, interiorWorld, { cast: false }); floor.rotation.x = -Math.PI / 2;
+  // back & side walls (open front so camera glides freely)
   add(tbox(24, 9, 0.6, 2.5), M.wallWarm, 0, 4.5, -8.5, interiorWorld);
   add(tbox(0.6, 9, 20, 2.5), M.wallWarm, -11.5, 4.5, 1.2, interiorWorld);
   add(tbox(0.6, 9, 20, 2.5), M.wallWarm, 11.5, 4.5, 1.2, interiorWorld);
+  // wooden wainscoting trim
   add(tbox(24, 1.5, 0.72, 2), M.wood, 0, 0.75, -8.4, interiorWorld);
   add(tbox(0.72, 1.5, 20, 2), M.wood, -11.4, 0.75, 1.2, interiorWorld);
   add(tbox(0.72, 1.5, 20, 2), M.wood, 11.4, 0.75, 1.2, interiorWorld);
+  // ceiling beams
   for (let z = -6; z <= 6; z += 4) add(tbox(23.5, 0.5, 0.45, 2), M.beam, 0, 8.5, z, interiorWorld);
+  // back arched/framed windows showing sky glow
   for (const x of [-6, 0, 6]) {
     add(box(2.4, 3.2, 0.14), M.cream, x, 5.2, -8.15, interiorWorld, { cast: false });
     add(box(2.7, 0.22, 0.25), M.wood, x, 3.55, -8.1, interiorWorld, { cast: false });
@@ -326,34 +351,74 @@ const interiorWorld = new THREE.Group(); interiorWorld.visible = false; scene.ad
   }
 }
 
-// ---------- 5) TOWN STREET (open road with buildings & lamps) ----------
+// ---------- 5) TOWN STREET (open road with buildings & framed iron lanterns) ----------
 const streetWorld = new THREE.Group(); streetWorld.visible = false; scene.add(streetWorld);
+const streetBulbs = [];
+const bulbOnMat = new THREE.MeshBasicMaterial({ color: '#ffe48a' });
+const bulbOffMat = toon({ color: '#404552' });
 {
   const g = add(new THREE.PlaneGeometry(420, 420), M.grass, 0, -0.02, 0, streetWorld, { cast: false }); g.rotation.x = -Math.PI / 2;
   const rd = add(new THREE.PlaneGeometry(160, 8.4), M.cobble, 0, 0.01, 0, streetWorld, { cast: false }); rd.rotation.x = -Math.PI / 2;
-  for (const s of [-1, 1]) add(tbox(160, 0.22, 2.8, 3), M.stone, 0, 0.11, s * 5.6, streetWorld, { cast: false });
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(160, 0.22, 2.8), M.sidewalk, 0, 0.11, s * 5.6, streetWorld, { cast: false });
   for (let x = -28; x <= 28; x += 9.5) {
     addHouse(streetWorld, x, -10.5, 7.6, 5.8, 5.2 + Math.abs((x * 7) % 3), 0, x % 2 ? M.plaster : M.plaster2, 0);
     addHouse(streetWorld, x, 10.5, 7.6, 5.8, 4.8 + Math.abs((x * 5) % 3), Math.PI, x % 2 ? M.plaster2 : M.plaster, 0);
     const lp = new THREE.Group(); lp.position.set(x + 4.4, 0.22, -4.6); streetWorld.add(lp);
-    add(new THREE.CylinderGeometry(0.08, 0.12, 3.8, 8), M.iron, 0, 1.9, 0, lp);
-    add(new THREE.BoxGeometry(0.45, 0.55, 0.45), M.gold, 0, 4.0, 0, lp);
+    add(new THREE.CylinderGeometry(0.18, 0.24, 0.45, 8), M.iron, 0, 0.22, 0, lp);
+    add(new THREE.CylinderGeometry(0.075, 0.11, 3.55, 8), M.iron, 0, 2.0, 0, lp);
+    add(new THREE.CylinderGeometry(0.32, 0.2, 0.14, 6), M.iron, 0, 3.78, 0, lp);
+    const bulb = add(new THREE.CylinderGeometry(0.24, 0.2, 0.48, 8), bulbOnMat, 0, 4.08, 0, lp, { cast: false });
+    bulb.userData.ndSkip = true;
+    streetBulbs.push(bulb);
+    for (const sx of [-0.26, 0.26]) for (const sz of [-0.26, 0.26]) {
+      add(new THREE.BoxGeometry(0.045, 0.56, 0.045), M.iron, sx, 4.08, sz, lp);
+    }
+    add(new THREE.ConeGeometry(0.42, 0.34, 6), M.iron, 0, 4.5, 0, lp);
   }
   addHillsAndMountains(streetWorld, 99, -14);
 }
 
-// ---------- 6) COAST / SHORELINE (ocean + beach + cliff + lighthouse) ----------
+// ---------- 6) COAST / SHORELINE (ocean + textured beach + rocky cliff + striped lighthouse) ----------
 const coastWorld = new THREE.Group(); coastWorld.visible = false; scene.add(coastWorld);
 {
   const ocean = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), waterMat);
   ocean.rotation.x = -Math.PI / 2; ocean.position.set(0, -0.3, -180);
   ocean.userData.nd = waterNd; ocean.receiveShadow = false; coastWorld.add(ocean);
-  add(new THREE.BoxGeometry(220, 0.6, 48), M.sand, 0, -0.3, 18, coastWorld, { cast: false });
-  const cliff = add(new THREE.SphereGeometry(22, 18, 10), M.hill, 34, -8, -32, coastWorld, { cast: false }); cliff.scale.set(1.2, 0.7, 0.9);
-  add(new THREE.CylinderGeometry(1.6, 2.5, 14, 14), M.cream, 34, 12, -32, coastWorld);
-  add(new THREE.CylinderGeometry(1.8, 1.8, 2.0, 14), M.red, 34, 14, -32, coastWorld);
-  add(new THREE.ConeGeometry(2.3, 2.6, 12), M.red, 34, 20.3, -32, coastWorld);
-  addPine(coastWorld, -16, 14, 6, 0); addPine(coastWorld, -22, 18, 7, 0);
+  const beach = add(new THREE.PlaneGeometry(220, 48), M.sand, 0, 0.0, 26, coastWorld, { cast: false });
+  beach.rotation.x = -Math.PI / 2;
+  const foam = add(new THREE.PlaneGeometry(220, 1.8), M.foam, 0, -0.26, 2.2, coastWorld, { cast: false });
+  foam.rotation.x = -Math.PI / 2;
+  const cliff = add(new THREE.SphereGeometry(22, 20, 12), M.hill, 34, -8, -32, coastWorld, { cast: false }); cliff.scale.set(1.2, 0.72, 0.92);
+  [[20, 0.2, -22, 4.2], [25, 0.8, -19, 3.4], [15, -0.4, -27, 4.8], [42, 0.4, -20, 3.8], [28, 2.2, -24, 2.9], [39, 3.0, -25, 2.6], [31, 5.2, -29, 2.8]].forEach(([rx_, ry_, rz_, rr], i) => {
+    const rk = add(new THREE.DodecahedronGeometry(rr, 0), i % 2 ? M.stone : M.stoneMoss, rx_, ry_, rz_, coastWorld);
+    rk.scale.set(1.2, 0.78, 1.0); rk.rotation.set(i * 0.5, i * 1.1, 0);
+  });
+  const lh = new THREE.Group(); lh.position.set(34, 6.2, -32); coastWorld.add(lh);
+  add(new THREE.CylinderGeometry(3.2, 3.5, 1.4, 16), M.stone, 0, 0.7, 0, lh);
+  const segs = [
+    [0, 2.75, 2.52, 2.8, M.towerWhite],
+    [2.8, 2.52, 2.29, 2.8, M.towerRed],
+    [5.6, 2.29, 2.06, 2.8, M.towerWhite],
+    [8.4, 2.06, 1.85, 2.8, M.towerRed],
+  ];
+  for (const [sy, rt_, rb_, sh, smat] of segs) {
+    add(new THREE.CylinderGeometry(rb_, rt_, sh, 16), smat, 0, 1.4 + sy + sh / 2, 0, lh);
+  }
+  add(new THREE.CylinderGeometry(2.35, 2.1, 0.42, 16), M.stone, 0, 12.75, 0, lh);
+  add(new THREE.TorusGeometry(2.22, 0.08, 8, 20), M.iron, 0, 13.55, 0, lh).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    add(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 6), M.iron, Math.cos(a) * 2.22, 13.2, Math.sin(a) * 2.22, lh);
+  }
+  const lampCore = add(new THREE.CylinderGeometry(1.15, 1.15, 1.65, 14), bulbOnMat, 0, 13.8, 0, lh, { cast: false });
+  lampCore.userData.ndSkip = true;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    add(new THREE.CylinderGeometry(0.06, 0.06, 1.85, 6), M.iron, Math.cos(a) * 1.42, 13.8, Math.sin(a) * 1.42, lh);
+  }
+  add(new THREE.ConeGeometry(1.95, 2.2, 14), M.towerRed, 0, 15.85, 0, lh);
+  add(new THREE.SphereGeometry(0.28, 10, 8), M.gold, 0, 17.05, 0, lh);
+  addPine(coastWorld, -16, 16, 6, 0); addPine(coastWorld, -22, 20, 7, 0);
   addHillsAndMountains(coastWorld, 55, -15);
 }
 
@@ -653,6 +718,11 @@ function worldState(S, f) {
     br.position.copy(br.userData.p0); br.rotation.set(0, 0, br.userData.r0);
     if (S.braceFall > 0) { const t = S.braceFall; br.position.y -= 0.5 * 9.8 * t * t * 0.55; br.position.x += t * 0.6; br.rotation.z = br.userData.r0 + t * 1.3; br.rotation.x = t * 0.5; br.visible = br.position.y > -0.4; }
     else br.visible = true;
+  }
+  if (activeSceneName === 'street' && Array.isArray(S.lanternsAlive)) {
+    streetBulbs.forEach((b, i) => { b.material = S.lanternsAlive[i] ? bulbOnMat : bulbOffMat; });
+  } else if (activeSceneName === 'street') {
+    streetBulbs.forEach((b) => { b.material = bulbOnMat; });
   }
   drawProps(S.props);
   waterU.t.value = f / 30;
