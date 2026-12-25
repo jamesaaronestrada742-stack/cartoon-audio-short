@@ -5,7 +5,11 @@ import * as storyMod from './story.js';
 
 const { SHOTS, TOTAL, shotAt, camAt, dofAt, LIGHTS, lightFor, actorsAt, worldAt, fxAt } = storyMod;
 
-const W = 1080, H = 1920;
+const _qp = new URLSearchParams(window.location.search);
+const W = Number(window.RENDER_W || _qp.get('w') || 720);
+const H = Number(window.RENDER_H || _qp.get('h') || 1280);
+const RES_SCALE = W / 1080;
+window.ENGINE_INFO = { width: W, height: H, fps: 30, resScale: RES_SCALE };
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H, false);
@@ -786,9 +790,9 @@ window.renderFrame = (f) => {
   scene.fog = fog; renderer.shadowMap.enabled = sm; renderer.shadowMap.autoUpdate = true;
   if (window.DEBUG_ND) { const dm = new THREE.MeshBasicMaterial({ map: rtNd.texture }); const ds = fs(dm); renderer.setRenderTarget(null); renderer.render(ds, fsCam); return true; }
   const D = dofAt(f);
-  inkU.px.value = 2.5; inkU.flash.value = window.DEBUG_E ? -1 : (C.flash || 0); inkU.vig.value = L.vig ?? 0.22;
+  inkU.px.value = (C.inkPx ?? 2.5) * RES_SCALE; inkU.flash.value = window.DEBUG_E ? -1 : (C.flash || 0); inkU.vig.value = L.vig ?? 0.22;
   renderer.setRenderTarget(rtInk); renderer.render(inkScene, fsCam);
-  dofU.focus.value = D.focus; dofU.cinf.value = D.cinf; dofU.near.value = D.near ?? 1;
+  dofU.focus.value = D.focus; dofU.cinf.value = D.cinf * RES_SCALE; dofU.near.value = D.near ?? 1;
   renderer.setRenderTarget(null); renderer.render(dofScene, fsCam);
   return true;
 };
