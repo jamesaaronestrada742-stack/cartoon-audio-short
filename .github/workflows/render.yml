@@ -87,7 +87,7 @@ jobs:
 
       - name: Check engine and tools
         run: |
-          for f in engine/main.js engine/motion.js engine/paint.js engine/roman.js engine/index.html tools/setup.sh tools/timing.py tools/render.mjs tools/finish.sh; do
+          for f in engine/main.js engine/motion.js engine/paint.js engine/roman.js engine/index.html tools/setup.sh tools/timing.py tools/render.mjs tools/finish.sh tools/scene_planner.py tools/qc_validate.py; do
             [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }
           done
 
@@ -219,6 +219,9 @@ jobs:
       - name: Timing
         working-directory: build
         run: python3 timing.py voice.mp3 script.txt --out work
+      - name: Scene plan
+        working-directory: build
+        run: python3 "$GITHUB_WORKSPACE/tools/scene_planner.py" work/phrases.json --out work/timeline.json
       - name: Audio
         working-directory: build
         run: python3 audio.py
@@ -261,6 +264,8 @@ jobs:
           PART: ${{ matrix.part }}
           TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
           SHARD_SIZE: ${{ env.SHARD_SIZE }}
+          RENDER_W: '720'
+          RENDER_H: '1280'
         run: |
           start=$(( PART * SHARD_SIZE ))
           end=$(( start + SHARD_SIZE ))
@@ -299,7 +304,9 @@ jobs:
         working-directory: build
         env:
           STORY: ${{ needs.prepare.outputs.story }}
-        run: bash "$GITHUB_WORKSPACE/tools/finish.sh" "$STORY"
+        run: |
+          mkdir -p tools && cp "$GITHUB_WORKSPACE/tools/qc_validate.py" tools/
+          bash "$GITHUB_WORKSPACE/tools/finish.sh" "$STORY"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.prepare.outputs.story }}-short
