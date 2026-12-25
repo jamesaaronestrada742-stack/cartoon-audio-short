@@ -1,6 +1,12 @@
 {
-  "story": "two-stubborn-chefs",
-  "release_tag": "two-stubborn-chefs-v2",
-  "title": "The Two Stubborn Chefs (v2 VO-Locked)",
-  "attempt": 2
+  "story": "watchman-match",
+  "title": "The Watchman's Last Match",
+  "tag": "watchman-match-v1",
+  "source": "example/watchman-match",
+  "voice": "Orus",
+  "fps": 30,
+  "render_width": 720,
+  "render_height": 1280,
+  "output_width": 1080,
+  "output_height": 1920
 }
