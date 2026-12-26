@@ -1,6 +1,6 @@
 // 20.00-second v3 engine validation test: "The Watchman's Last Match"
 // Self-contained (zero relative imports) so GitHub Actions prepare job imports TOTAL cleanly.
-// Uses exact v2/v3 engine/main.js contract: FPS, TOTAL, SHOTS, shotAt, LIGHTS, lightFor, camAt, dofAt, worldAt, actorsAt, fxAt.
+// Matches exact engine/main.js calls: lightFor(S, f), camAt(f), dofAt(f), worldAt(f), actorsAt(f, T), fxAt(f, T).
 
 export const FPS = 30, TOTAL = 600;
 
@@ -82,7 +82,8 @@ const CAMS = {
   ],
 };
 
-export function camAt(S, f) {
+export function camAt(f) {
+  const S = shotAt(f);
   const K = CAMS[S.id] || CAMS.pier_walk;
   let c;
   if (f <= K[0].f) c = { ...K[0] };
@@ -104,10 +105,12 @@ export function camAt(S, f) {
     const s = (d % 2 ? -1 : 1) * 0.045 * (1 - d / 10);
     c.look = [c.look[0] + s, c.look[1] + s * 0.8, c.look[2]];
   }
+  c.flash = (f >= 306 && f < 312) ? (1 - (f - 306) / 6) * 0.5 : 0;
   return c;
 }
 
-export const dofAt = (S) => {
+export const dofAt = (f) => {
+  const S = shotAt(f);
   if (S.id === 'lantern_out') return { focus: 2.4, cinf: 7.5, near: 1.0 };
   if (S.id === 'apprentice') return { focus: 3.1, cinf: 7.0, near: 1.0 };
   if (S.id === 'flare_reveal') return { focus: 4.8, cinf: 6.0, near: 1.1 };
