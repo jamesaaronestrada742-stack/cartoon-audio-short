@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""watchman-match audio generator -> music.wav + sfx.wav (48 kHz mono 16-bit PCM, exact 20.0s)."""
+"""watchman-match audio generator v2 -> music.wav + sfx.wav (48 kHz mono 16-bit PCM, exact 22.0s)."""
 import math, random, struct, wave
 
 SR = 48000
-DUR = 20.0
+DUR = 22.0
 N = int(SR * DUR)
 
 def write_wav(path, samples):
@@ -28,19 +28,17 @@ def main():
     music = [0.0] * N
     sfx = [0.0] * N
 
-    # 1. Dynamic background music (mysterious low harbor pulse -> silence drop before flare -> playful warm resolve)
+    # 1. Dynamic background music (mysterious harbor pulse -> silence drop at lantern snuff -> warm comedy resolve)
     bass_notes = [110.0, 110.0, 98.0, 82.4, 110.0, 130.8, 146.8, 110.0]
     for i in range(N):
         t = i / SR
         if 8.9 <= t < 10.2:
-            # Dramatic silence drop right as lantern dies
             music[i] = 0.0
             continue
-        fade_in = min(1.0, t / 1.2)
-        fade_out = min(1.0, (DUR - t) / 1.4)
+        fade_in = min(1.0, t / 1.0)
+        fade_out = min(1.0, (DUR - t) / 1.8)
         g = fade_in * fade_out
         if t < 10.2:
-            # Tense dark pluck pulse
             step = int(t * 1.5)
             f0 = bass_notes[step % len(bass_notes)]
             lt = (t * 1.5) % 1.0
@@ -48,7 +46,6 @@ def main():
             pad = 0.25 * math.sin(2 * math.pi * (f0 * 2.0) * t)
             music[i] = 0.12 * g * (pluck + pad)
         else:
-            # Bright warm comedy-relief groove after flare
             lt = (t - 10.2)
             chord_idx = int(lt / 2.4) % 4
             roots = [261.63, 293.66, 329.23, 261.63]
@@ -58,8 +55,7 @@ def main():
             tri = 0.5 * math.sin(2 * math.pi * r * t) + 0.3 * math.sin(2 * math.pi * r * 1.25 * t) + 0.25 * math.sin(2 * math.pi * r * 1.5 * t)
             music[i] = 0.14 * g * tri * (0.45 + 0.55 * bounce)
 
-    # 2. Synchronized SFX
-    # Harbor wind/waves bed (subtle filtered noise)
+    # 2. Harbor wind/waves bed
     lp = 0.0
     for i in range(N):
         t = i / SR
@@ -68,25 +64,25 @@ def main():
         swell = 0.5 + 0.5 * math.sin(2 * math.pi * 0.18 * t)
         sfx[i] += lp * 0.18 * swell
 
-    # Footsteps on pier (0.3s - 3.6s)
+    # Footsteps on wooden pier planks (0.3s - 3.5s)
     for ft in [0.35, 0.85, 1.35, 1.85, 2.35, 2.85, 3.35]:
         i0 = int(ft * SR)
         for j in range(int(0.14 * SR)):
             idx = i0 + j
             if idx < N:
                 dt = j / SR
-                thump = math.sin(2 * math.pi * 92 * dt) * math.exp(-dt * 28)
-                grit = rng.uniform(-1, 1) * math.exp(-dt * 45) * 0.25
-                sfx[idx] += 0.42 * (thump + grit)
+                thump = math.sin(2 * math.pi * 88 * dt) * math.exp(-dt * 26)
+                wood = math.sin(2 * math.pi * 240 * dt) * math.exp(-dt * 42) * 0.22
+                sfx[idx] += 0.44 * (thump + wood)
 
-    # Lantern sputter (7.2s - 8.85s) + snuff out
-    for st in [7.3, 7.65, 8.0, 8.32, 8.65, 8.9]:
+    # Lantern sputter (7.3s - 8.9s) + snuff puff
+    for st in [7.35, 7.72, 8.05, 8.38, 8.68, 8.90]:
         i0 = int(st * SR)
         for j in range(int(0.09 * SR)):
             idx = i0 + j
             if idx < N:
                 dt = j / SR
-                sfx[idx] += 0.28 * rng.uniform(-1, 1) * math.exp(-dt * 38)
+                sfx[idx] += 0.30 * rng.uniform(-1, 1) * math.exp(-dt * 36)
 
     # Golden flare ignition whoosh + pop (10.2s)
     i0 = int(10.2 * SR)
@@ -95,19 +91,19 @@ def main():
         idx = i0 + j
         if idx < N:
             dt = j / SR
-            env = env_ar(dt, 0.0, 0.04, 0.42)
-            pop = math.sin(2 * math.pi * (140 - 70 * min(1.0, dt * 3)) * dt) * math.exp(-dt * 12)
-            lp2 = 0.85 * lp2 + 0.15 * rng.uniform(-1, 1)
+            env = env_ar(dt, 0.0, 0.04, 0.44)
+            pop = math.sin(2 * math.pi * (145 - 70 * min(1.0, dt * 3)) * dt) * math.exp(-dt * 12)
+            lp2 = 0.84 * lp2 + 0.16 * rng.uniform(-1, 1)
             sfx[idx] += 0.65 * (0.55 * pop + 0.75 * lp2 * env)
 
-    # Bright comedy chime on "I brought spares!" (17.2s)
+    # Bright comedy chime on "I brought spares!" (18.1s)
     for k, freq in enumerate([523.25, 659.25, 783.99]):
-        ci0 = int((17.2 + k * 0.11) * SR)
-        for j in range(int(0.75 * SR)):
+        ci0 = int((18.1 + k * 0.11) * SR)
+        for j in range(int(0.8 * SR)):
             idx = ci0 + j
             if idx < N:
                 dt = j / SR
-                sfx[idx] += 0.22 * math.sin(2 * math.pi * freq * dt) * math.exp(-dt * 4.5)
+                sfx[idx] += 0.22 * math.sin(2 * math.pi * freq * dt) * math.exp(-dt * 4.2)
 
     write_wav("music.wav", music)
     write_wav("sfx.wav", sfx)
