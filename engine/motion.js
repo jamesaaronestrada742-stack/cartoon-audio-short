@@ -1,5 +1,5 @@
 // Motion helpers: smooth, continuous, "animated" movement for cameras and cards.
-// Import in story.js:  import { M, camFromKeys, shotCam, idle, blinkAt, blinkNatural, talkMouth, walk, q } from './motion.js';
+// Import in story.js:  import { M, camFromKeys, shotCam, applyKicks, macroInsertCam, impactEnvelope, keepClearOf, separateActors, idle, blinkAt, blinkNatural, talkMouth, walk, q } from './motion.js';
 export const FPS = 30;
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -19,6 +19,20 @@ export const spline = (pts, u) => {
   const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
   return p1.map((_, k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t));
 };
+/** Alternating impact flip-shake (soldier.mp4 reference: frames 121, 186, 466, 474, 548, 582). */
+export const applyKicks = (cam, f, kicks = []) => {
+  const c = { ...cam, look: [...cam.look], roll: cam.roll || 0 };
+  for (const k of kicks) {
+    const dur = k.dur || 7;
+    const d = f - k.f;
+    if (d >= 0 && d < dur) {
+      const s = (d % 2 ? -1 : 1) * k.a * (1 - d / dur);
+      c.look = [c.look[0], c.look[1] + s * 3, c.look[2] + s * 2];
+      c.roll += s * 20;
+    }
+  }
+  return c;
+};
 /** Camera from keys {f,pos,look,fov,roll,ease?}. 3+ keys inside one glide use a spline (no corners).
  *  Every hold creeps (push-in) so nothing ever freezes; add kicks for impacts. */
 export const camFromKeys = (K, f, { creep = 0.0012, kicks = [] } = {}) => {
@@ -33,8 +47,27 @@ export const camFromKeys = (K, f, { creep = 0.0012, kicks = [] } = {}) => {
     } else c = { pos: lerp3(a.pos, b.pos, t), look: lerp3(a.look, b.look, t), fov: lerp(a.fov, b.fov, t), roll: lerp(a.roll || 0, b.roll || 0, t) };
   }
   c.fov *= 1 - creep * Math.max(0, f - K[0].f) * 0.15; // gentle push-in during holds
-  for (const k of kicks) { const d = f - k.f; if (d >= 0 && d < 7) { const s = (d % 2 ? -1 : 1) * k.a * (1 - d / 7); c.look = [c.look[0], c.look[1] + s * 3, c.look[2] + s * 2]; c.roll = (c.roll || 0) + s * 20; } }
-  return c;
+  return kicks.length ? applyKicks(c, f, kicks) : c;
+};
+/** Tight macro prop/hand/lock/key insert shot modeled on soldier.mp4 'inside' beat.
+ *  Always creeps closer and optionally adds subtle Dutch roll tilt for tension. */
+export const macroInsertCam = (target, f, f0, f1, opts = {}) => {
+  const u = M.smooth(ramp(f, f0, Math.max(f0 + 1, f1)));
+  const dist0 = opts.dist0 ?? 1.55, dist1 = opts.dist1 ?? 1.1;
+  const ang = opts.angle ?? 0.18;
+  const elev = opts.elev ?? 0.25;
+  const dist = lerp(dist0, dist1, u);
+  const pos = [
+    target[0] + Math.sin(ang) * dist,
+    target[1] + lerp(elev * 1.4, elev * 0.65, u),
+    target[2] + Math.cos(ang) * dist,
+  ];
+  return {
+    pos,
+    look: [...target],
+    fov: lerp(opts.fov0 ?? 38, opts.fov1 ?? 31, u),
+    roll: lerp(opts.roll0 ?? 0, opts.roll1 ?? -3.5, u),
+  };
 };
 /** Shot presets for storytelling camera direction (dolly, tracking, pan, tilt, orbit, handheld, static). */
 const SHOT_OFFSETS = {
@@ -86,6 +119,88 @@ export const shotCam = (shot, target, f, f0, f1, opts = {}) => {
   }
   const pos = [look[0] + Math.sin(ang) * dist, look[1] + h - (spec.height > 1.2 ? 0.8 : 0.0), look[2] + Math.cos(ang) * dist];
   return { pos, look, fov, roll };
+};
+/** Multi-beat physical action envelope: wind-up -> contact -> recoil.
+ *  Use for hammer strikes, key turns, door pushes, lifts, etc. */
+export const impactEnvelope = (f, fHit, { windup = 10, contact = 2, recoil = 10 } = {}) => {
+  if (f < fHit - windup) return { phase: 'idle', u: 0, swing: 0, hit: false };
+  if (f < fHit) {
+    const u = M.easeIn(ramp(f, fHit - windup, fHit));
+    return { phase: 'windup', u, swing: -u * 0.9, hit: false };
+  }
+  if (f < fHit + contact) {
+    return { phase: 'contact', u: 1, swing: 1.0, hit: true };
+  }
+  if (f < fHit + contact + recoil) {
+    const u = M.easeOut(ramp(f, fHit + contact, fHit + contact + recoil));
+    return { phase: 'recoil', u, swing: lerp(1.0, 0.0, u), hit: false };
+  }
+  return { phase: 'done', u: 1, swing: 0, hit: false };
+};
+/** Closest point on 2D segment (ax,az)->(bx,bz) to (x,z). */
+const closestOnSeg = (x, z, ax, az, bx, bz) => {
+  const vx = bx - ax, vz = bz - az;
+  const len2 = vx * vx + vz * vz;
+  if (len2 < 1e-8) return [ax, az];
+  const t = clamp(((x - ax) * vx + (z - az) * vz) / len2, 0, 1);
+  return [ax + t * vx, az + t * vz];
+};
+/** Solid-object collision push-out in XZ so actors never clip through ropes, walls, or props.
+ *  colliders: array of { type: 'box', minX, maxX, minZ, maxZ } |
+ *             { type: 'circle', x, z, r } |
+ *             { type: 'segment', ax, az, bx, bz, halfWidth } */
+export const keepClearOf = (pos, colliders = [], radius = 0.4) => {
+  let x = pos[0], z = pos[2];
+  for (const c of colliders) {
+    if (!c) continue;
+    if (c.type === 'circle') {
+      const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz);
+      const minD = (c.r || 0) + radius;
+      if (d < minD) {
+        const nx = d > 1e-6 ? dx / d : 0, nz = d > 1e-6 ? dz / d : 1;
+        x = c.x + nx * minD;
+        z = c.z + nz * minD;
+      }
+    } else if (c.type === 'segment') {
+      const [px, pz] = closestOnSeg(x, z, c.ax, c.az, c.bx, c.bz);
+      const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
+      const minD = (c.halfWidth || 0.08) + radius;
+      if (d < minD) {
+        const nx = d > 1e-6 ? dx / d : 0, nz = d > 1e-6 ? dz / d : 1;
+        x = px + nx * minD;
+        z = pz + nz * minD;
+      }
+    } else if (c.type === 'box') {
+      const minX = c.minX - radius, maxX = c.maxX + radius;
+      const minZ = c.minZ - radius, maxZ = c.maxZ + radius;
+      if (x > minX && x < maxX && z > minZ && z < maxZ) {
+        const dl = x - minX, dr = maxX - x, db = z - minZ, df = maxZ - z;
+        const m = Math.min(dl, dr, db, df);
+        if (m === dl) x = minX;
+        else if (m === dr) x = maxX;
+        else if (m === db) z = minZ;
+        else z = maxZ;
+      }
+    }
+  }
+  return pos.length >= 3 ? [x, pos[1], z] : [x, z];
+};
+/** Prevent two 2D bean-head actors from overlapping each other in XZ. */
+export const separateActors = (actors, minDist = 0.72) => {
+  for (let i = 0; i < actors.length; i++) {
+    for (let j = i + 1; j < actors.length; j++) {
+      const a = actors[i], b = actors[j];
+      if (!a || !b || a.allowOverlap || b.allowOverlap) continue;
+      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+      if (d < minDist) {
+        const push = (minDist - d) * 0.5;
+        const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0;
+        a.x -= nx * push; a.z -= nz * push;
+        b.x += nx * push; b.z += nz * push;
+      }
+    }
+  }
+  return actors;
 };
 /** Idle life for a card: breathing bob + small sway, deterministic per seed. Use on EVERY on-screen character. */
 export const idle = (f, seed = 1) => ({
