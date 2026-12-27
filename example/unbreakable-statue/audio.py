@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""unbreakable-statue audio generator -> music.wav + sfx.wav (48 kHz mono 16-bit PCM, exact 104.70s)."""
+"""unbreakable-statue audio generator -> music.wav + sfx.wav (48 kHz mono 16-bit PCM, exact 94.83s)."""
 import math, random, struct, wave
 
 SR = 48000
-DUR = 104.70
+DUR = 94.83
 N = int(round(SR * DUR))
 
 def write_wav(path, samples):
@@ -28,30 +28,29 @@ def main():
     music = [0.0] * N
     sfx = [0.0] * N
 
-    # 1. Plucked Mediterranean comedy score -> silence drop (64.9-68.5s) -> bright payoff resolve
+    # 1. Plucked Mediterranean comedy score -> silence drop (58.96-62.23s) -> bright payoff resolve
     prog = [261.63, 293.66, 329.23, 293.66, 261.63, 220.00, 246.94, 261.63]
     for i in range(N):
         t = i / SR
-        if 64.9 <= t < 68.5:
+        if 58.96 <= t < 62.23:
             music[i] = 0.0
             continue
         fade_in = min(1.0, t / 1.2)
         fade_out = min(1.0, (DUR - t) / 2.2)
         g = fade_in * fade_out
-        if t < 64.9:
+        if t < 58.96:
             step = int(t * 2.0)
             f0 = prog[(step // 2) % len(prog)]
             lt = (t * 2.0) % 1.0
             pluck = math.sin(2 * math.pi * f0 * t) * math.exp(-lt * 4.8)
             fifth = 0.32 * math.sin(2 * math.pi * (f0 * 1.5) * t) * math.exp(-lt * 5.2)
             music[i] = 0.11 * g * (pluck + fifth)
-        elif t < 84.4:
-            # Tense low wobble pulse during lean/crown crash
-            f0 = 130.81 if t < 74.4 else 110.0
+        elif t < 76.68:
+            f0 = 130.81 if t < 67.59 else 110.0
             lt = (t * 3.0) % 1.0
             music[i] = 0.10 * g * math.sin(2 * math.pi * f0 * t) * math.exp(-lt * 6.0)
         else:
-            lt = t - 84.4
+            lt = t - 76.68
             chord = [261.63, 329.23, 392.00, 523.25]
             r = chord[int(lt / 2.0) % len(chord)]
             beat = (lt * 2.4) % 1.0
@@ -66,8 +65,8 @@ def main():
         lp = 0.97 * lp + 0.03 * rng.uniform(-1.0, 1.0)
         sfx[i] += lp * 0.08 * (0.6 + 0.4 * math.sin(2 * math.pi * 0.14 * t))
 
-    # Cloth unveil whoosh (7.77s)
-    i0 = int(7.77 * SR)
+    # Cloth unveil whoosh (7.06s)
+    i0 = int(7.06 * SR)
     lp_w = 0.0
     for j in range(int(0.95 * SR)):
         idx = i0 + j
@@ -77,16 +76,16 @@ def main():
             lp_w = 0.86 * lp_w + 0.14 * rng.uniform(-1, 1)
             sfx[idx] += 0.48 * lp_w * env
 
-    # Guard stone thump (30.50s = f915)
-    i0 = int(30.50 * SR)
+    # Guard stone thump (27.710s)
+    i0 = int(27.710 * SR)
     for j in range(int(0.35 * SR)):
         idx = i0 + j
         if idx < N:
             dt = j / SR
             sfx[idx] += 0.65 * math.sin(2 * math.pi * (95 - 35 * min(1.0, dt * 4)) * dt) * math.exp(-dt * 14)
 
-    # Pebble bounce taps (57.2s, 59.1s, 61.2s, 63.3s)
-    for pt in [57.2, 59.1, 61.2, 63.3]:
+    # Pebble bounce taps (51.97s, 53.69s, 55.6s, 57.51s)
+    for pt in [51.97, 53.69, 55.6, 57.51]:
         i0 = int(pt * SR)
         for j in range(int(0.08 * SR)):
             idx = i0 + j
@@ -94,8 +93,8 @@ def main():
                 dt = j / SR
                 sfx[idx] += 0.34 * math.sin(2 * math.pi * 920 * dt) * math.exp(-dt * 52)
 
-    # Click + wooden creak as pedestal leans (69.33s = f2080)
-    i0 = int(69.33 * SR)
+    # Click + wooden creak as pedestal leans (62.99s)
+    i0 = int(62.99 * SR)
     for j in range(int(1.6 * SR)):
         idx = i0 + j
         if idx < N:
@@ -106,8 +105,8 @@ def main():
                 creak_f = 185 + 35 * math.sin(dt * 19)
                 sfx[idx] += 0.22 * math.sin(2 * math.pi * creak_f * dt) * math.exp(-(dt - 0.08) * 1.6)
 
-    # Crown crash onto wooden crates + dust puff (80.33s = f2410)
-    i0 = int(80.33 * SR)
+    # Crown crash onto wooden crates + dust puff (72.98s)
+    i0 = int(72.98 * SR)
     lp_c = 0.0
     for j in range(int(1.1 * SR)):
         idx = i0 + j
@@ -117,9 +116,9 @@ def main():
             lp_c = 0.80 * lp_c + 0.20 * rng.uniform(-1, 1)
             sfx[idx] += 0.72 * (0.55 * boom + 0.65 * lp_c * math.exp(-dt * 5.0))
 
-    # Cheerful comedy payoff chime on final punchline (98.5s)
+    # Cheerful comedy payoff chime on final punchline (89.49s)
     for k, freq in enumerate([523.25, 659.25, 783.99, 1046.50]):
-        ci0 = int((98.5 + k * 0.11) * SR)
+        ci0 = int((89.49 + k * 0.11) * SR)
         for j in range(int(0.95 * SR)):
             idx = ci0 + j
             if idx < N:
