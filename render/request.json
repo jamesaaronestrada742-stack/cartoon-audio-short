@@ -1,13 +1,13 @@
 {
-  "story": "watchman-match",
-  "title": "The Watchman's Last Match",
-  "tag": "watchman-match-v1",
-  "source": "example/watchman-match",
+  "story": "unbreakable-statue",
+  "title": "The Unbreakable Statue",
+  "tag": "unbreakable-statue-v1",
+  "source": "example/unbreakable-statue",
   "voice": "Orus",
   "fps": 30,
   "render_width": 720,
   "render_height": 1280,
   "output_width": 1080,
   "output_height": 1920,
-  "attempt": 4
+  "attempt": 1
 }
