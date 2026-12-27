@@ -194,6 +194,26 @@ try {
     }
   }
 
+  // Universal quality & pacing gates (non-blocking WARN so legacy stories stay valid)
+  let maxActors = 0;
+  for (let f = 0; f < Story.TOTAL; f += 15) {
+    const A = Story.actorsAt(f, {});
+    if (Array.isArray(A) && A.length > maxActors) maxActors = A.length;
+  }
+  if (maxActors < 4) {
+    warnings.push(`Low cast count (maxActors=${maxActors}); add background spectators if VO mentions a crowd/town.`);
+  }
+  const longShots = Story.SHOTS.filter((s) => (s.b - s.a + 1) > Story.FPS * 10);
+  if (longShots.length > 0) {
+    warnings.push(`${longShots.length} shot(s) exceed 10s (${longShots.map(s => `${s.id}:${((s.b-s.a+1)/Story.FPS).toFixed(1)}s`).join(', ')}); consider tighter cuts/macro inserts.`);
+  }
+  const rawCode = fs.readFileSync(storyPath, 'utf8');
+  for (const legacy of ["'toga'", "'civA'", "'workA'"]) {
+    if (rawCode.includes(legacy)) {
+      warnings.push(`Uses legacy preset ${legacy} — confirm no more role-accurate outfit (sculptor/merchant/apprentice/noble/smith/scholar/villagerA/villagerB) fits better.`);
+    }
+  }
+
   if (badProps > 0) errors.push(`Found ${badProps} worldAt().props entries missing valid p.type (will render as fallback 1x1x1 cubes!)`);
   if (groundMismatches > 0) errors.push(`Found ${groundMismatches} actor.ground vs worldAt().groundY mismatches (>0.05m)`);
   if (coastZeroActors.size > 0) errors.push(`Actors standing at y=0 on 'coast' ocean with no buildScene() pier (${coastZeroActors.size} frames)`);
