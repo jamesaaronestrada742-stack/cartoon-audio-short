@@ -185,12 +185,12 @@ export function camAt(f) {
     const t = smooth((f - a.f) / Math.max(1, b.f - a.f));
     c = { pos: lerp3(a.pos, b.pos, t), look: lerp3(a.look, b.look, t), fov: lerp(a.fov, b.fov, t), roll: 0 };
   }
-  // Micro-shake on guard thump
+  // Micro-shake on guard thump (f=915..928)
   if (f >= 831 && f < 843) {
     const d = f - 831, amp = 0.035 * (1 - d / 13);
     c.look = [c.look[0] + (d % 2 ? -amp : amp), c.look[1] + amp * 0.6, c.look[2]];
   }
-  // Pedestal click/creak shake and crown crash shake
+  // Pedestal click/creak shake (f=2080..2110) and crown crash shake (f=2410..2434)
   if (f >= 1890 && f < 1917) {
     const d = f - 1890, amp = 0.03 * (1 - d / 30);
     c.look = [c.look[0] + Math.sin(d * 1.9) * amp, c.look[1] + Math.cos(d * 1.4) * amp * 0.6, c.look[2]];
@@ -237,21 +237,22 @@ export function buildScene({ THREE, scene, M, add, tbox }) {
   add(tbox(1.14, 0.16, 1.14, 1.2), M.marbleTop, 0, 1.36, 0, _pedestalPivot);
 
   // Heroic gleaming marble statue atop the pedestal (y local 1.44..3.35)
-  add(new THREE.CylinderGeometry(0.32, 0.38, 0.95, 12), M.marble, 0, 1.92, 0, _pedestalPivot);
-  add(new THREE.CylinderGeometry(0.28, 0.30, 0.58, 12), M.marbleTop, 0, 2.66, 0, _pedestalPivot);
-  add(new THREE.SphereGeometry(0.26, 14, 12), M.marbleTop, 0, 3.16, 0, _pedestalPivot);
+  add(new THREE.CylinderGeometry(0.32, 0.38, 0.95, 12), M.marble, 0, 1.92, 0, _pedestalPivot); // draped robe
+  add(new THREE.CylinderGeometry(0.28, 0.30, 0.58, 12), M.marbleTop, 0, 2.66, 0, _pedestalPivot); // torso
+  add(new THREE.SphereGeometry(0.26, 14, 12), M.marbleTop, 0, 3.16, 0, _pedestalPivot); // head
+  // Heroic raised right arm & lowered left arm
   const rArm = add(new THREE.CylinderGeometry(0.08, 0.09, 0.62, 8), M.marble, 0.34, 2.86, 0.08, _pedestalPivot);
   rArm.rotation.z = -0.65;
   const lArm = add(new THREE.CylinderGeometry(0.08, 0.09, 0.56, 8), M.marble, -0.32, 2.58, 0.05, _pedestalPivot);
   lArm.rotation.z = 0.28;
 
-  // 3. Crimson unveiling sheet
+  // 3. Crimson unveiling sheet (draped over statue f=0..232, whips upward on unveil!)
   _sheetGroup = new THREE.Group();
   add(new THREE.CylinderGeometry(0.46, 0.68, 2.30, 14), M.red, 0, 2.50, 0, _sheetGroup);
   add(new THREE.SphereGeometry(0.48, 12, 10), M.red, 0, 3.60, 0, _sheetGroup);
   _pedestalPivot.add(_sheetGroup);
 
-  // 4. Detachable golden-marble crown
+  // 4. Detachable golden-marble crown (sits atop statue f=0..2260, tumbles onto RIGHT crates!)
   _crownGroup = new THREE.Group();
   add(new THREE.CylinderGeometry(0.27, 0.23, 0.16, 12), M.gold, 0, 0.08, 0, _crownGroup);
   for (let i = 0; i < 6; i++) {
@@ -267,12 +268,13 @@ export function buildScene({ THREE, scene, M, add, tbox }) {
     add(new THREE.CylinderGeometry(0.04, 0.04, 0.92, 8), M.bronze, cx, 0.50, cz, _root);
     add(new THREE.SphereGeometry(0.075, 10, 8), M.gold, cx, 0.98, cz, _root);
   }
+  // Ropes (front rope drops when pedestal leans!)
   _frontRope = add(tbox(3.05, 0.06, 0.06, 1.0), M.red, 0, 0.78, 1.55, _root);
   add(tbox(3.05, 0.06, 0.06, 1.0), M.red, 0, 0.78, -1.55, _root);
   add(tbox(0.06, 0.06, 3.05, 1.0), M.red, -1.55, 0.78, 0, _root);
   add(tbox(0.06, 0.06, 3.05, 1.0), M.red, 1.55, 0.78, 0, _root);
 
-  // 6. Sculptor's chisel table on the far LEFT
+  // 6. Sculptor's chisel table on the far LEFT (clear sightline)
   add(tbox(0.92, 0.09, 0.65, 1.0), M.plank, -2.95, 0.78, -0.55, _root);
   for (const sx of [-0.36, 0.36]) for (const sz of [-0.22, 0.22]) {
     add(tbox(0.08, 0.78, 0.08, 1.0), M.beamDark, -2.95 + sx, 0.39, -0.55 + sz, _root);
@@ -286,7 +288,7 @@ export function buildScene({ THREE, scene, M, add, tbox }) {
   add(tbox(0.84, 0.68, 0.76, 1.0), M.wood, 3.28, 0.34, 0.22, _root);
   add(new THREE.CylinderGeometry(0.24, 0.16, 0.56, 10), M.terracotta, 2.15, 0.28, -1.35, _root);
 
-  // 8. Tiny gray pebble
+  // 8. Tiny gray pebble that rolls across cobblestones and hits the wooden shim!
   _pebble = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), M.stone);
   _pebble.scale.set(1.25, 0.72, 1.0);
   _pebble.visible = false;
@@ -296,6 +298,7 @@ export function buildScene({ THREE, scene, M, add, tbox }) {
 export function updateScene(f) {
   if (!_root) return;
 
+  // Crimson sheet whips up & disappears on unveil (f=233..295)
   if (_sheetGroup) {
     if (f < 212) {
       _sheetGroup.visible = true;
@@ -312,6 +315,7 @@ export function updateScene(f) {
     }
   }
 
+  // Rolling tiny gray pebble (beats 9-10: f=1580..1920)
   if (_pebble) {
     _pebble.visible = f >= 1435;
     if (f >= 1435) {
@@ -322,11 +326,13 @@ export function updateScene(f) {
     }
   }
 
+  // Wooden shim slips slightly when pebble strikes (f=1900+)
   if (_shim) {
     const slip = smooth(ramp(f, 1871, 1917));
     _shim.position.set(-0.58 - slip * 0.26, 0.38 - slip * 0.04, 0.56 + slip * 0.14);
   }
 
+  // Pedestal leans sideways + statue wobbles (beats 12-13)
   let tiltZ = 0;
   if (f >= 1899 && f < 2027) {
     tiltZ = -0.14 * smooth(ramp(f, 1899, 2008));
@@ -338,14 +344,17 @@ export function updateScene(f) {
   }
   if (_pedestalPivot) _pedestalPivot.rotation.z = tiltZ;
 
+  // Front velvet rope drops on beat 12 (f=2120+)
   if (_frontRope) {
     const drop = smooth(ramp(f, 1926, 1958));
     _frontRope.position.y = lerp(0.78, 0.12, drop);
     _frontRope.rotation.z = drop * 0.12;
   }
 
+  // Golden-marble crown: sits on statue head -> tumbles cleanly onto RIGHT crates (f=2320..2410)
   if (_crownGroup) {
     if (f < 2108) {
+      // Follow pedestal tilt roughly at statue head height (y ~ 3.74)
       _crownGroup.position.set(-Math.sin(tiltZ) * 3.40, 0.34 + Math.cos(tiltZ) * 3.38, 0);
       _crownGroup.rotation.set(0, 0, tiltZ);
     } else if (f < 2189) {
@@ -354,6 +363,7 @@ export function updateScene(f) {
       _crownGroup.position.set(lerp(0.55, 2.58, t), lerp(3.62, 1.46, t * t) + arc, lerp(0, -0.26, t));
       _crownGroup.rotation.set(t * 2.1, t * 1.4, -t * 4.2);
     } else {
+      // Rests neatly on top of the right crates (y = 1.44 + small settle bounce)
       const bt = f < 2208 ? Math.abs(Math.sin(((f - 2189) / 20) * Math.PI)) * 0.14 : 0;
       _crownGroup.position.set(2.58, 1.44 + bt, -0.26);
       _crownGroup.rotation.set(0.08, 0.45, -0.18);
@@ -361,6 +371,7 @@ export function updateScene(f) {
   }
 }
 
+// ---------- world state (solid courtyard ground, props: [] avoids fallback cubes!) ----------
 export const worldAt = () => ({
   scene: 'courtyard',
   groundY: GROUND,
@@ -368,6 +379,7 @@ export const worldAt = () => ({
   props: [],
 });
 
+// ---------- actors (2D bean-head cards grounded squarely at GROUND = 0.0) ----------
 const blinkNatural = (f, seed) => {
   const per = 40 + (seed * 17) % 33, ph = (f + seed * 13) % per;
   if (ph < 2) return 0.5;
@@ -380,6 +392,7 @@ const R = (T, who, o, pos, extra = {}) => ({ key: who + JSON.stringify(o), draw:
 export const actorsAt = (f, T) => {
   const out = [];
 
+  // 1. Master Sculptor (role-accurate stonecutter bib apron + dust + headband + mallet & chisel)
   const [sx, sy, sz] = sculptorPos(f);
   const sWalk = (f >= 212 && f < 273) || (f >= 2450 && f < 2512);
   let sExpr = 'grin';
@@ -387,8 +400,8 @@ export const actorsAt = (f, T) => {
   else if (f >= 879 && f < 1769) sExpr = 'grin';
   else if (f >= 1769 && f < 2027) sExpr = 'nervous';
   else if (f >= 2027 && f < 2450) sExpr = 'shock';
-  else if (f >= 2450) sExpr = 'squint';
-  out.push(R(T, 'toga', {
+  else if (f >= 2450) sExpr = 'lookDown';
+  out.push(R(T, 'sculptor', {
     seed: 31,
     expr: sExpr,
     blink: blinkNatural(f, 31),
@@ -397,58 +410,91 @@ export const actorsAt = (f, T) => {
     step: sWalk ? q((f * 0.045) % 1, 2) : 0,
     bob: q(0.006 * Math.sin(f * 0.14), 3),
     facing: 1,
-    look: f >= 2450 ? 0.5 : 0.25,
+    look: f >= 2450 ? 0.45 : 0.25,
+    tilt: f >= 2450 ? 5 : 0,
   }, [sx, sy, sz], { ground: GROUND }));
 
+  // 2. Skeptical Guard (legion with active thump/strike lean!)
   const [gx, gy, gz] = guardPos(f);
   const gWalk = (f >= 699 && f < 781) || (f >= 1048 && f < 1122);
-  const gExpr = f >= 2027 ? 'shock' : (f >= 699 && f < 1048 ? 'stubborn' : 'stern');
+  const gStrike = f >= 813 && f < 854;
+  const gExpr = f >= 2027 ? 'shock' : (gStrike ? 'strain' : (f >= 699 && f < 1048 ? 'stubborn' : 'stern'));
   out.push(R(T, 'legion', {
     seed: 14,
     expr: gExpr,
     blink: blinkNatural(f, 14),
     L: 'shield',
-    R: f >= 813 && f < 854 ? 'point' : 'spear',
+    R: gStrike ? (f < 830 ? 'lift' : 'point') : 'spear',
+    tilt: gStrike ? (f < 830 ? -5 : 9) : 0,
     step: gWalk ? q((f * 0.05) % 1, 2) : 0,
     bob: q(0.005 * Math.sin(f * 0.16), 3),
     facing: 1,
     look: f >= 2027 ? 0.45 : 0.3,
   }, [gx, gy, gz], { ground: GROUND }));
 
+  // 3. Town Merchant (emerald robe, burgundy cloak, coin pouch, beret, straining push lean!)
   const [mx, my, mz] = merchantPos(f);
   const mWalk = (f >= 1048 && f < 1131) || (f >= 1228 && f < 1299);
-  const mExpr = f >= 2598 ? 'laugh' : (f >= 2027 ? 'shock' : (f >= 1048 && f < 1228 ? 'squint' : 'neutral'));
-  out.push(R(T, 'civA', {
+  const mPush = f >= 1131 && f < 1228;
+  const mExpr = f >= 2598 ? 'laugh' : (f >= 2027 ? 'shock' : (mPush ? 'strain' : (f >= 1048 && f < 1131 ? 'squint' : 'neutral')));
+  out.push(R(T, 'merchant', {
     seed: 42,
     expr: mExpr,
     blink: blinkNatural(f, 42),
-    L: f >= 1131 && f < 1228 ? 'reach' : 'hang',
-    R: f >= 1131 && f < 1228 ? 'reach' : (f >= 2598 ? 'belly' : 'hang'),
+    L: mPush ? 'reach' : 'hang',
+    R: mPush ? 'reach' : (f >= 2598 ? 'belly' : 'hang'),
+    tilt: mPush ? -11 : 0,
+    noProps: mPush,
     step: mWalk ? q((f * 0.045) % 1, 2) : 0,
-    bob: q(0.006 * Math.sin(f * 0.13 + 1), 3),
+    bob: q((mPush ? 0.012 : 0.006) * Math.sin(f * (mPush ? 0.55 : 0.13) + 1), 3),
     facing: -1,
     look: -0.35,
   }, [mx, my, mz], { ground: GROUND }));
 
+  // 4. Sleepy Apprentice (patched apron, cap, broom, genuinely sleepy until the punchline!)
   const [ax, ay, az] = apprenticePos(f);
   const aWalk = f >= 1387 && f < 1513;
-  const aExpr = f >= 2598 ? 'laugh' : (f >= 2027 ? 'nervous' : (f >= 1387 ? 'grin' : 'neutral'));
-  out.push(R(T, 'workA', {
+  const aExpr = f >= 2598 ? 'smirk' : (f >= 2027 ? 'shock' : 'sleepy');
+  out.push(R(T, 'apprentice', {
     seed: 21,
     expr: aExpr,
-    blink: blinkNatural(f, 21),
+    blink: f < 2027 ? 0.45 : blinkNatural(f, 21),
     L: f >= 2598 ? 'hip' : 'hang',
-    R: f >= 2598 ? 'wave' : 'hang',
+    R: f >= 2598 ? 'up' : 'hang',
     wv: q(f * 0.22, 1),
     step: aWalk ? q((f * 0.048) % 1, 2) : 0,
     bob: q(0.007 * Math.sin(f * 0.17 + 0.5), 3),
     facing: 1,
-    look: f >= 2027 ? 0.45 : 0.25,
+    look: f >= 2027 ? 0.45 : 0.2,
   }, [ax, ay, az], { ground: GROUND }));
+
+  // 5. Lively Courtyard Crowd (spectators reacting along the back rim, clear of the velvet rope)
+  const crowd = [
+    ['villagerA', -3.6, -2.6, 51, 1],
+    ['villagerB', -2.4, -3.1, 52, 1],
+    ['noble',     -1.2, -3.5, 53, 0],
+    ['scholar',    2.4, -3.2, 54, -1],
+    ['civC',       3.7, -2.7, 55, -1],
+  ];
+  for (const [who, cx, cz, sd, fc] of crowd) {
+    const cExpr = f >= 2598 ? 'laugh' : (f >= 2027 ? 'shock' : (f >= 879 && f < 1350 ? 'smile' : 'neutral'));
+    out.push(R(T, who, {
+      seed: sd,
+      expr: cExpr,
+      blink: blinkNatural(f, sd),
+      L: f >= 2027 && f < 2450 ? 'cheek' : 'hang',
+      R: f >= 2598 ? 'wave' : 'hang',
+      wv: q(f * 0.2 + sd, 1),
+      bob: q(0.004 * Math.sin(f * 0.12 + sd), 3),
+      facing: fc,
+      look: fc * 0.35,
+    }, [cx, 0, cz], { ground: GROUND }));
+  }
 
   return out;
 };
 
+// ---------- 2D effects (thump puff & big dust burst when marble crown crashes on crates!) ----------
 export const fxAt = (f, T) => {
   const out = [];
   if (f >= 830 && f < 858) {
