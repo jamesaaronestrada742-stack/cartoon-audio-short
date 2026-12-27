@@ -1,13 +1,14 @@
 {
-  "story": "unbreakable-statue",
+  "slug": "unbreakable-statue",
   "title": "The Unbreakable Statue",
-  "tag": "unbreakable-statue-v1",
-  "source": "example/unbreakable-statue",
-  "voice": "Orus",
+  "story": "example/unbreakable-statue/story.js",
+  "script": "example/unbreakable-statue/script.txt",
+  "audio": "example/unbreakable-statue/audio.py",
+  "release_tag": "unbreakable-statue-v3",
+  "width": 720,
+  "height": 1280,
   "fps": 30,
-  "render_width": 720,
-  "render_height": 1280,
-  "output_width": 1080,
-  "output_height": 1920,
-  "attempt": 3
+  "frames": 1080,
+  "shard_size": 900,
+  "note": "v3 universal blueprint rebuild (14 shots, avg 2.57s, FOV 22-46 deg, 5 solid COLLIDERS, 3 macro inserts, zero warnings)"
 }
