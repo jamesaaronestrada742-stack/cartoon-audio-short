@@ -1,133 +1,64 @@
 #!/usr/bin/env python3
-"""unbreakable-statue audio generator -> music.wav + sfx.wav (48 kHz mono 16-bit PCM, exact 94.83s)."""
-import math, random, struct, wave
+"""unbreakable-statue: music.wav + sfx.wav (48 kHz mono). Length and cue frames match story.js."""
+import wave
+import numpy as np
 
-SR = 48000
-DUR = 94.83
+SR, DUR = 48000, 1402 / 30
 N = int(round(SR * DUR))
+rng = np.random.default_rng(3)
+music, sfx = np.zeros(N), np.zeros(N)
 
-def write_wav(path, samples):
-    with wave.open(path, "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(SR)
-        buf = bytearray()
-        for s in samples:
-            v = max(-1.0, min(1.0, s))
-            buf.extend(struct.pack("<h", int(v * 32767)))
-        wf.writeframes(bytes(buf))
+def add(bus, frame, sig):
+    i = int(frame / 30 * SR)
+    sig = sig[:max(0, N - i)]
+    bus[i:i + len(sig)] += sig
 
-def env_ar(t, t0, a, r):
-    if t < t0: return 0.0
-    dt = t - t0
-    if dt < a: return dt / max(a, 1e-4)
-    return math.exp(-(dt - a) / max(r, 1e-4))
+def tt(d):
+    return np.arange(int(d * SR)) / SR
 
-def main():
-    rng = random.Random(101)
-    music = [0.0] * N
-    sfx = [0.0] * N
+def tone(freq, d, decay, amp):
+    t = tt(d)
+    return amp * np.sin(2 * np.pi * freq * t) * np.exp(-decay * t) * np.minimum(1, t * 300)
 
-    # 1. Plucked Mediterranean comedy score -> silence drop (58.96-62.23s) -> bright payoff resolve
-    prog = [261.63, 293.66, 329.23, 293.66, 261.63, 220.00, 246.94, 261.63]
-    for i in range(N):
-        t = i / SR
-        if 58.96 <= t < 62.23:
-            music[i] = 0.0
-            continue
-        fade_in = min(1.0, t / 1.2)
-        fade_out = min(1.0, (DUR - t) / 2.2)
-        g = fade_in * fade_out
-        if t < 58.96:
-            step = int(t * 2.0)
-            f0 = prog[(step // 2) % len(prog)]
-            lt = (t * 2.0) % 1.0
-            pluck = math.sin(2 * math.pi * f0 * t) * math.exp(-lt * 4.8)
-            fifth = 0.32 * math.sin(2 * math.pi * (f0 * 1.5) * t) * math.exp(-lt * 5.2)
-            music[i] = 0.11 * g * (pluck + fifth)
-        elif t < 76.68:
-            f0 = 130.81 if t < 67.59 else 110.0
-            lt = (t * 3.0) % 1.0
-            music[i] = 0.10 * g * math.sin(2 * math.pi * f0 * t) * math.exp(-lt * 6.0)
-        else:
-            lt = t - 76.68
-            chord = [261.63, 329.23, 392.00, 523.25]
-            r = chord[int(lt / 2.0) % len(chord)]
-            beat = (lt * 2.4) % 1.0
-            bounce = math.exp(-beat * 5.0)
-            tri = 0.45 * math.sin(2 * math.pi * r * t) + 0.3 * math.sin(2 * math.pi * r * 1.25 * t)
-            music[i] = 0.13 * g * tri * (0.45 + 0.55 * bounce)
+def noise(d, decay, amp, smooth=1):
+    t = tt(d)
+    n = np.convolve(rng.uniform(-1, 1, len(t)), np.ones(smooth) / smooth, mode="same")
+    return amp * n * np.exp(-decay * t)
 
-    # 2. Gentle courtyard breeze bed
-    lp = 0.0
-    for i in range(N):
-        t = i / SR
-        lp = 0.97 * lp + 0.03 * rng.uniform(-1.0, 1.0)
-        sfx[i] += lp * 0.08 * (0.6 + 0.4 * math.sin(2 * math.pi * 0.14 * t))
+# plucked march until the twist, then a low drone
+bass = [110, 110, 146.8, 130.8]
+for i, f in enumerate(range(0, 960, 15)):
+    add(music, f, tone(bass[(i // 4) % 4], 0.45, 7, 0.5))
+    if i % 2:
+        add(music, f, noise(0.12, 30, 0.2, 4))
+    for m in (2, 2.52, 3):
+        if i % 4 == 0:
+            add(music, f, tone(bass[(i // 4) % 4] * m, 1.2, 2.5, 0.09))
+t = tt(DUR - 32)
+add(music, 960, 0.22 * (np.sin(2 * np.pi * 73.4 * t) + 0.5 * np.sin(2 * np.pi * 110 * t)) * np.minimum(1, t))
 
-    # Cloth unveil whoosh (7.06s)
-    i0 = int(7.06 * SR)
-    lp_w = 0.0
-    for j in range(int(0.95 * SR)):
-        idx = i0 + j
-        if idx < N:
-            dt = j / SR
-            env = env_ar(dt, 0.0, 0.12, 0.32)
-            lp_w = 0.86 * lp_w + 0.14 * rng.uniform(-1, 1)
-            sfx[idx] += 0.48 * lp_w * env
+sfx += np.convolve(rng.uniform(-1, 1, N), np.ones(60) / 60, mode="same") * 0.25
+for f in (112, 206, 402, 764, 1030, 1076):  # whooshes on big moves
+    w = noise(0.45, 0, 0.5, 14)
+    add(sfx, f, w * np.sin(np.linspace(0, np.pi, len(w))) ** 2)
+for f in range(410, 492, 8):  # footsteps
+    add(sfx, f, tone(140, 0.1, 40, 0.4) + noise(0.1, 50, 0.2, 6))
+add(sfx, 580, tone(1400, 0.3, 18, 0.5) + noise(0.3, 40, 0.3))
+add(sfx, 610, tone(620, 1.2, 4, 0.6) + tone(1337, 1.2, 5, 0.3) + tone(2210, 0.8, 7, 0.2))
+for f in (1004, 1340):
+    add(sfx, f, tone(70, 0.7, 6, 0.9) + noise(0.7, 7, 0.4, 30))
+for f in (1036, 1048, 1060, 1344):  # creaks
+    t = tt(0.4)
+    add(sfx, f, 0.3 * np.sin(2 * np.pi * (190 * t + 6 * np.sin(38 * t))) * np.exp(-5 * t))
+for f, a in ((1165, 0.8), (1175, 0.35), (1182, 0.18)):  # crown lands and bounces
+    add(sfx, f, tone(1046, 0.6, 7, a * 0.6) + tone(1568, 0.6, 9, a * 0.3) + noise(0.2, 30, a * 0.3))
+for i, hz in enumerate((523, 659, 784, 1046)):
+    add(sfx, 1360 + i * 3, tone(hz, 0.9, 4, 0.25))
 
-    # Guard stone thump (27.710s)
-    i0 = int(27.710 * SR)
-    for j in range(int(0.35 * SR)):
-        idx = i0 + j
-        if idx < N:
-            dt = j / SR
-            sfx[idx] += 0.65 * math.sin(2 * math.pi * (95 - 35 * min(1.0, dt * 4)) * dt) * math.exp(-dt * 14)
-
-    # Pebble bounce taps (51.97s, 53.69s, 55.6s, 57.51s)
-    for pt in [51.97, 53.69, 55.6, 57.51]:
-        i0 = int(pt * SR)
-        for j in range(int(0.08 * SR)):
-            idx = i0 + j
-            if idx < N:
-                dt = j / SR
-                sfx[idx] += 0.34 * math.sin(2 * math.pi * 920 * dt) * math.exp(-dt * 52)
-
-    # Click + wooden creak as pedestal leans (62.99s)
-    i0 = int(62.99 * SR)
-    for j in range(int(1.6 * SR)):
-        idx = i0 + j
-        if idx < N:
-            dt = j / SR
-            if dt < 0.08:
-                sfx[idx] += 0.45 * math.sin(2 * math.pi * 1150 * dt) * math.exp(-dt * 48)
-            else:
-                creak_f = 185 + 35 * math.sin(dt * 19)
-                sfx[idx] += 0.22 * math.sin(2 * math.pi * creak_f * dt) * math.exp(-(dt - 0.08) * 1.6)
-
-    # Crown crash onto wooden crates + dust puff (72.98s)
-    i0 = int(72.98 * SR)
-    lp_c = 0.0
-    for j in range(int(1.1 * SR)):
-        idx = i0 + j
-        if idx < N:
-            dt = j / SR
-            boom = math.sin(2 * math.pi * (120 - 65 * min(1.0, dt * 3)) * dt) * math.exp(-dt * 9.5)
-            lp_c = 0.80 * lp_c + 0.20 * rng.uniform(-1, 1)
-            sfx[idx] += 0.72 * (0.55 * boom + 0.65 * lp_c * math.exp(-dt * 5.0))
-
-    # Cheerful comedy payoff chime on final punchline (89.49s)
-    for k, freq in enumerate([523.25, 659.25, 783.99, 1046.50]):
-        ci0 = int((89.49 + k * 0.11) * SR)
-        for j in range(int(0.95 * SR)):
-            idx = ci0 + j
-            if idx < N:
-                dt = j / SR
-                sfx[idx] += 0.20 * math.sin(2 * math.pi * freq * dt) * math.exp(-dt * 3.8)
-
-    write_wav("music.wav", music)
-    write_wav("sfx.wav", sfx)
-    print(f"Wrote music.wav & sfx.wav ({DUR:.2f}s, {SR}Hz mono 16-bit PCM)")
-
-if __name__ == "__main__":
-    main()
+for name, data in (("music.wav", music), ("sfx.wav", sfx)):
+    with wave.open(name, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((np.clip(data, -1, 1) * 32767).astype("<i2").tobytes())
+print(f"wrote music.wav, sfx.wav ({DUR:.2f}s)")

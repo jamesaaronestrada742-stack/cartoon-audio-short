@@ -1,289 +1,227 @@
-// "The Unbreakable Statue" v3 — Universal Blueprint Edition (36.00s @ 30 FPS, 1080 frames)
-// Built strictly to the measured soldier.mp4 reference:
-//   - 14 shots (avg 2.57s, min 2.0s, max 3.0s)
-//   - FOV span 22.0°–46.0° (24.0° range) + Dutch roll tilts + 4 alternating impact KICKS
-//   - 5 solid COLLIDERS (statue_plinth + 4 red velvet rope segments) -> ZERO pass-through
-//   - Actor-to-actor spacing strictly >= 0.85m -> ZERO body overlap
-//   - Multi-beat physical actions (wind-up -> contact -> recoil) + 3 tight macro prop inserts
-//   - Exact VO-visual continuity: rotting wood shim wedged UNDER stone base; crown lands BY sandals
-
+// "The Unbreakable Statue" v4: VO-locked to voice.mp3 (45.22s + 1.5s tail). Uses SL (engine/storylib.js).
 export const FPS = 30;
-export const TOTAL = 1080;
-export const GROUND = 0;
-
-// Solid physical obstacles in XZ — matches 3D meshes in buildScene() 1:1
+export const TOTAL = 1402;
 export const COLLIDERS = [
-  { id: 'statue_plinth', type: 'box', minX: -0.95, maxX: 0.95, minZ: -0.95, maxZ: 0.95 },
-  { id: 'rope_front',    type: 'segment', ax: -2.05, az: 1.95, bx: 2.05, bz: 1.95, halfWidth: 0.08 },
-  { id: 'rope_back',     type: 'segment', ax: -2.05, az: -1.95, bx: 2.05, bz: -1.95, halfWidth: 0.08 },
-  { id: 'rope_left',     type: 'segment', ax: -2.05, az: -1.95, bx: -2.05, bz: 1.95, halfWidth: 0.08 },
-  { id: 'rope_right',    type: 'segment', ax: 2.05, az: -1.95, bx: 2.05, bz: 1.95, halfWidth: 0.08 },
+  { id: 'statue_base', type: 'box', minX: -0.75, maxX: 0.75, minZ: -0.55, maxZ: 0.55 },
+  { id: 'rope_front', type: 'segment', ax: -1.0, az: 2.3, bx: 2.7, bz: 2.3, halfWidth: 0.08 },
+  { id: 'rope_right', type: 'segment', ax: 2.7, az: -1.6, bx: 2.7, bz: 2.3, halfWidth: 0.08 },
 ];
-
+const S_ = (id, a, b, light) => ({ id, a, b, light });
 export const SHOTS = [
-  { id: 'hook_wide',        a: 0,    b: 89,   light: 'day' },
-  { id: 'statue_hero',      a: 90,   b: 164,  light: 'day' },
-  { id: 'crowd_gasp',       a: 165,  b: 239,  light: 'day' },
-  { id: 'merchant_boast',   a: 240,  b: 314,  light: 'day' },
-  { id: 'sculptor_step',    a: 315,  b: 389,  light: 'day' },
-  { id: 'chisel_macro',     a: 390,  b: 464,  light: 'day' },
-  { id: 'spark_recoil',     a: 465,  b: 524,  light: 'day' },
-  { id: 'shim_reveal_cut',  a: 525,  b: 614,  light: 'golden' },
-  { id: 'shim_macro',       a: 615,  b: 704,  light: 'golden' },
-  { id: 'crowd_murmur',     a: 705,  b: 764,  light: 'golden' },
-  { id: 'sculptor_push',    a: 765,  b: 839,  light: 'golden' },
-  { id: 'crown_fall',       a: 840,  b: 914,  light: 'golden' },
-  { id: 'crown_macro',      a: 915,  b: 989,  light: 'golden' },
-  { id: 'outro_pullback',   a: 990,  b: 1079, light: 'day' },
+  S_('hook_wide', 0, 115, 'day'), S_('hero_low', 116, 205, 'day'), S_('crowd_rope', 206, 307, 'day'), S_('boast', 308, 401, 'day'),
+  S_('step_up', 402, 499, 'day'), S_('windup', 500, 553, 'day'), S_('tap_macro', 554, 606, 'day'), S_('clang', 607, 665, 'day'),
+  S_('crouch', 666, 767, 'golden'), S_('shim_macro', 768, 884, 'golden'), S_('silence', 885, 967, 'golden'), S_('shove', 968, 1032, 'golden'),
+  S_('lean_low', 1033, 1075, 'golden'), S_('crown_fall', 1076, 1172, 'golden'), S_('crown_macro', 1173, 1255, 'day'), S_('outro', 1256, 1401, 'day'),
 ];
-
 export const shotAt = (f) => SHOTS.find((s) => f >= s.a && f <= s.b) || SHOTS[SHOTS.length - 1];
-
-const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const smooth = (t) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
-const lerp = (a, b, t) => a + (b - a) * t;
-const lerp3 = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
-const ramp = (f, a, b) => clamp((f - a) / (b - a));
-const q = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
-const blinkAt = (f, seed) => {
-  const per = 38 + (seed * 17) % 31;
-  const ph = (f + seed * 13) % per;
-  return ph < 2 ? 0.5 : ph < 4 ? 1 : 0;
-};
-
 export const LIGHTS = {
-  day: {
-    az: 138, el: 44, sky: '#c4d6f2', ground: '#8a8262', hemi: 1.15,
-    sun: '#fff1dc', sunI: 2.5, fog: '#cadcf0', fogNear: 60, fogFar: 750,
-    skyTop: '#3f80d4', skyHor: '#c3daf2', sat: 1.1, vig: 0.2, shadowExt: 22,
-  },
-  golden: {
-    az: 14, el: 12, sky: '#9a90c8', ground: '#6a4c40', hemi: 1.0,
-    sun: '#ffb46c', sunI: 2.8, fog: '#f0b88c', fogNear: 55, fogFar: 700,
-    skyTop: '#6f6eb0', skyHor: '#ffc27e', sat: 1.12, vig: 0.26, shadowExt: 20,
-  },
+  day: { az: 122, el: 46, sky: '#c4d6f2', ground: '#9a8a62', hemi: 1.15, sun: '#fff1dc', sunI: 2.4, fog: '#cfe2f2', fogNear: 40, fogFar: 400, skyTop: '#2f86c8', skyHor: '#cfe8f4', sat: 1.12, vig: 0.2, shadowExt: 14 },
+  golden: { az: 30, el: 24, sky: '#a89cd0', ground: '#7a5440', hemi: 1.05, sun: '#ffbe78', sunI: 2.6, fog: '#f0c098', fogNear: 40, fogFar: 400, skyTop: '#6a70b4', skyHor: '#ffc886', sat: 1.12, vig: 0.28, shadowExt: 12 },
 };
+export const lightFor = (S) => ({ ...LIGHTS[S.light] });
 
-export const lightFor = (S, f) => {
-  const L = { ...LIGHTS[S.light] };
-  if (S.id === 'hook_wide') L.shadowExt = lerp(14, 34, smooth(ramp(f, 0, 75)));
-  if (S.id === 'shim_macro' || S.id === 'crown_macro' || S.id === 'chisel_macro') L.shadowExt = 10;
-  return L;
-};
-
-// Every camera hold creeps; FOV spans 22.0°–46.0°; clean 9:16 horizontal margins for all actors
 const CAMS = {
-  hook_wide:       [{ f: 0,   pos: [0.0, 2.8, 12.8],  look: [0, 1.35, 1.2],   fov: 44 }, { f: 89,  pos: [1.4, 3.9, 13.8],  look: [0, 1.3, 1.0],    fov: 46 }],
-  statue_hero:     [{ f: 90,  pos: [1.2, 0.9, 5.8],   look: [0, 2.0, 0],      fov: 34 }, { f: 164, pos: [0.9, 0.8, 5.1],   look: [0, 2.1, 0],      fov: 31 }],
-  crowd_gasp:      [{ f: 165, pos: [-0.2, 2.0, 12.6], look: [0, 1.35, 3.1],   fov: 45 }, { f: 239, pos: [0.2, 1.9, 11.8],  look: [0, 1.35, 3.1],   fov: 43 }],
-  merchant_boast:  [{ f: 240, pos: [0.7, 1.65, 6.8],  look: [0.85, 1.35, 2.9],fov: 31 }, { f: 314, pos: [0.5, 1.6, 6.2],  look: [0.85, 1.35, 2.9],fov: 28 }],
-  sculptor_step:   [{ f: 315, pos: [-0.9, 1.6, 6.6],  look: [-0.85, 1.35, 2.85], fov: 32 }, { f: 389, pos: [-0.75, 1.55, 6.0], look: [-0.85, 1.35, 2.85], fov: 29 }],
-  chisel_macro:    [{ f: 390, pos: [0.6, 1.35, 2.35], look: [-0.15, 1.25, 0.65], fov: 26, roll: -2.5 }, { f: 464, pos: [0.46, 1.28, 2.05], look: [-0.15, 1.25, 0.65], fov: 22, roll: -4.2 }],
-  spark_recoil:    [{ f: 465, pos: [-0.6, 1.7, 9.6],  look: [0.0, 1.35, 2.85],  fov: 40 }, { f: 524, pos: [-0.4, 1.65, 8.9], look: [0.0, 1.35, 2.85],  fov: 37 }],
-  shim_reveal_cut: [{ f: 525, pos: [2.0, 1.9, 6.4],   look: [0, 0.6, 0.8],    fov: 40 }, { f: 614, pos: [1.3, 0.72, 4.0],  look: [0, 0.25, 0.75],  fov: 33 }],
-  shim_macro:      [{ f: 615, pos: [0.45, 0.42, 2.15],look: [0.0, 0.14, 0.88],fov: 25, roll: 2.0 }, { f: 704, pos: [0.35, 0.36, 1.92], look: [0.0, 0.14, 0.88], fov: 22, roll: 3.5 }],
-  crowd_murmur:    [{ f: 705, pos: [0.0, 2.0, 12.8],  look: [0, 1.35, 3.1],   fov: 45 }, { f: 764, pos: [-0.2, 1.9, 12.0], look: [0, 1.35, 3.1],   fov: 43 }],
-  sculptor_push:   [{ f: 765, pos: [-0.8, 1.7, 9.8],  look: [0.0, 1.35, 2.85],  fov: 41 }, { f: 839, pos: [-0.5, 1.65, 9.0], look: [0.0, 1.35, 2.85],  fov: 38 }],
-  crown_fall:      [{ f: 840, pos: [0.9, 1.4, 9.8],   look: [0.0, 0.95, 1.8],   fov: 42 }, { f: 914, pos: [0.6, 0.95, 8.8],  look: [0.0, 0.45, 2.0],   fov: 38 }],
-  crown_macro:     [{ f: 915, pos: [0.35, 0.56, 4.15],look: [-0.15, 0.18, 2.75], fov: 25, roll: -2.0 }, { f: 989, pos: [0.25, 0.48, 3.85], look: [-0.15, 0.18, 2.75], fov: 22, roll: -3.2 }],
-  outro_pullback:  [{ f: 990, pos: [0.2, 2.4, 12.6],  look: [0, 1.3, 1.2],    fov: 44 }, { f: 1079, pos: [-1.0, 4.1, 14.0], look: [0, 1.2, 1.0],   fov: 46 }],
+  hook_wide:   { p0: [5.6, 1.5, 9.4], p1: [3.0, 2.6, 8.4], l0: [0, 1.9, 0], l1: [0, 1.6, 0.4], fov: [46, 42] },
+  hero_low:    { p0: [-2.9, 0.45, 4.6], p1: [-1.4, 0.55, 4.9], l0: [0.3, 1.9, 0], fov: [42, 38], roll: [-2, -3.5] },
+  crowd_rope:  { p0: [-5.8, 2.1, 6.2], p1: [-4.2, 1.9, 7.4], l0: [-0.2, 1.1, 2.9], l1: [0.3, 1.1, 2.6], fov: [36, 33] },
+  boast:       { p0: [-0.6, 1.9, 5.6], p1: [0.5, 1.6, 4.9], l0: [1.5, 1.45, 1.4], fov: [30, 25], roll: [0, 2] },
+  step_up:     { p0: [-5.2, 2.0, 6.0], p1: [-3.9, 1.6, 4.6], l0: [-1.9, 1.1, 2.6], l1: [-1.2, 1.1, 0.9], fov: [34, 31] },
+  windup:      { p0: [-3.6, 1.5, 3.9], p1: [-3.0, 1.35, 3.5], l0: [-0.85, 0.95, 0.75], fov: [33, 29] },
+  tap_macro:   { p0: [-1.9, 0.95, 2.4], p1: [-1.55, 0.8, 1.95], l0: [-0.72, 0.5, 0.56], fov: [29, 23], roll: [-3, -4.5] },
+  clang:       { p0: [0.6, 1.5, 6.0], p1: [1.1, 1.45, 5.0], l0: [0.3, 1.2, 0.8], l1: [0.9, 1.3, 1.1], fov: [42, 34] },
+  crouch:      { p0: [1.4, 0.4, 5.0], p1: [-0.2, 0.55, 3.9], l0: [-0.9, 0.7, 0.6], l1: [-0.8, 0.55, 0.6], fov: [36, 32], roll: [0, -2.5] },
+  shim_macro:  { p0: [-0.5, 0.7, 2.6], p1: [-0.45, 0.32, 1.85], l0: [-0.45, 0.18, 0.45], fov: [30, 22], roll: [1, 3.5] },
+  silence:     { p0: [-3.6, 2.4, 8.4], p1: [3.0, 2.2, 8.6], l0: [-0.3, 1.2, 2.6], l1: [0.3, 1.2, 2.6], fov: [40, 37] },
+  shove:       { p0: [-0.9, 1.3, 7.4], p1: [-0.5, 1.2, 6.4], l0: [-0.2, 1.5, 0.4], fov: [40, 36], roll: [0, -2] },
+  lean_low:    { p0: [3.4, 0.35, 4.6], p1: [2.9, 0.3, 4.1], l0: [0.6, 2.2, 0], fov: [44, 41], roll: [3, 5] },
+  crown_fall:  { p0: [0.2, 2.2, 7.6], p1: [1.6, 1.0, 5.2], l0: [0.7, 2.6, 0.2], l1: [1.5, 0.5, 1.3], fov: [40, 34] },
+  crown_macro: { p0: [2.6, 0.9, 3.7], p1: [2.25, 0.55, 3.0], l0: [1.62, 0.18, 1.45], fov: [31, 24], roll: [-1.5, -3] },
+  outro:       { p0: [1.6, 1.4, 6.0], p1: [-4.6, 4.2, 11.5], l0: [0.8, 1.3, 0.8], l1: [0.2, 1.5, 0.8], fov: [34, 46] },
 };
-
-// Alternating flip-shakes aligned to physical action & SFX frames
-const KICKS = [
-  { f: 428, a: 0.055 }, // chisel tap impact
-  { f: 468, a: 0.035 }, // mallet recoil
-  { f: 805, a: 0.05 },  // gentle shove knock on statue
-  { f: 882, a: 0.045 }, // golden crown lands by sandals
-];
-
+const KICKS = [{ f: 580, a: 0.035 }, { f: 610, a: 0.055 }, { f: 1004, a: 0.035 }, { f: 1040, a: 0.04 }, { f: 1165, a: 0.055 }, { f: 1340, a: 0.05 }];
 export const camAt = (f) => {
-  const S = shotAt(f), K = CAMS[S.id];
-  let c;
-  if (f <= K[0].f) c = { ...K[0] };
-  else if (f >= K[K.length - 1].f) c = { ...K[K.length - 1] };
-  else {
-    for (let i = 0; i < K.length - 1; i++) {
-      if (f >= K[i].f && f <= K[i + 1].f) {
-        const t = smooth((f - K[i].f) / (K[i + 1].f - K[i].f));
-        const a = K[i], b = K[i + 1];
-        c = {
-          pos: lerp3(a.pos, b.pos, t),
-          look: lerp3(a.look, b.look, t),
-          fov: lerp(a.fov, b.fov, t),
-          roll: lerp(a.roll || 0, b.roll || 0, t),
-        };
-      }
-    }
-  }
-  for (const k of KICKS) {
-    const d = f - k.f;
-    if (d >= 0 && d < 7) {
-      const s = (d % 2 ? -1 : 1) * k.a * (1 - d / 7);
-      c.look = [c.look[0], c.look[1] + s * 3, c.look[2] + s * 2];
-      c.roll = (c.roll || 0) + s * 20;
-    }
-  }
-  // Brief golden-shift flash on reveal cut
-  c.flash = f >= 525 && f < 529 ? 0.35 * (1 - (f - 525) / 4) : 0;
+  const S = shotAt(f);
+  const c = SL.kicks(SL.cam(CAMS[S.id], f, S.a, S.b), f, KICKS);
+  c.flash = S.id === 'crouch' && f < S.a + 5 ? 0.3 * (1 - (f - S.a) / 5) : 0;
   return c;
 };
-
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+export const FOCUS = { tap_macro: [-0.72, 0.5, 0.56], shim_macro: [-0.45, 0.18, 0.45], crown_macro: [1.62, 0.18, 1.45] };
+export const PREVIEW = [40, 160, 260, 350, 450, 530, 580, 630, 730, 840, 930, 1006, 1060, 1110, 1166, 1220, 1270, 1380];
 export const dofAt = (f) => {
-  const S = shotAt(f), C = camAt(f);
-  if (S.id === 'chisel_macro') return { focus: dist(C.pos, [-0.15, 1.25, 0.65]), cinf: 13 };
-  if (S.id === 'shim_macro')   return { focus: dist(C.pos, [0.0, 0.14, 0.88]), cinf: 14 };
-  if (S.id === 'crown_macro')  return { focus: dist(C.pos, [-0.15, 0.18, 2.75]), cinf: 14 };
-  if (S.id === 'hook_wide' || S.id === 'outro_pullback') return { focus: dist(C.pos, [0, 1.4, 0]), cinf: 0 };
-  return { focus: dist(C.pos, [0, 1.35, 2.85]), cinf: 6 };
+  const S = shotAt(f), C = camAt(f), t = FOCUS[S.id] || CAMS[S.id].l1 || CAMS[S.id].l0;
+  return { focus: Math.hypot(...C.pos.map((v, i) => v - t[i])), cinf: FOCUS[S.id] ? 12 : /hook|silence|outro/.test(S.id) ? 0 : 5 };
 };
 
-// ---------- Bespoke 3D Courtyard World (matches COLLIDERS 1:1) ----------
-let statueGroup = null;
-let crownMesh = null;
-let shimMesh = null;
+// ---------- world: sandstone temple garden ----------
+let statue = null, crown = null, shim = null;
+export function buildScene({ THREE, scene, toon, add, box, P, customWorld }) {
+  const root = customWorld || scene;
+  const painted = (base, dark, lines, rx, ry) => {
+    if (typeof document === 'undefined' || !P || !P.tex) return toon({ color: base });
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    g.fillStyle = base; g.fillRect(0, 0, 512, 512);
+    let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 500; i++) { g.globalAlpha = 0.12 + r() * 0.2; g.fillStyle = r() < 0.6 ? dark : '#ffffff'; g.beginPath(); g.arc(r() * 512, r() * 512, 1 + r() * 5, 0, 7); g.fill(); }
+    g.globalAlpha = 0.55; g.strokeStyle = dark; g.lineWidth = 4;
+    if (lines === 'tiles') for (let y = 0; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); for (let x = (y / 128) % 2 ? 0 : 64; x < 512; x += 128) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 128); g.stroke(); } }
+    if (lines === 'veins') for (let i = 0; i < 7; i++) { let x = r() * 512, y = r() * 512; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += r() * 90 - 30; y += r() * 90 - 40; g.lineTo(x, y); } g.stroke(); }
+    if (lines === 'grain') for (let y = 20; y < 512; y += 48) { g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(170, y + 24, 340, y - 24, 512, y); g.stroke(); }
+    return toon({ map: P.tex(c, rx, ry) });
+  };
+  const paving = painted('#d9b98a', '#8a6a48', 'tiles', 9, 9), marble = painted('#dcd9cf', '#8d8a86', 'veins', 1, 1);
+  const stone = painted('#b9a68c', '#6e5c48', 'tiles', 2, 1), wood = painted('#c98a45', '#5a3418', 'grain', 1, 1);
+  const plaster = toon({ color: '#eadcc0' }), tile = toon({ color: '#b9583a' }), leaf = toon({ color: '#3f6e46' }), hill = toon({ color: '#7fa45c' });
+  const gold = toon({ color: '#f4c542' }), red = toon({ color: '#b3242f' }), teal = toon({ color: '#2d7a7c' }), dark = toon({ color: '#5b4636' });
+  const put = (geo, mat, x, y, z, parent = root) => add(geo, mat, x, y, z, parent);
+  const cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
+  const ball = (r) => new THREE.SphereGeometry(r, 16, 12);
 
-export function buildScene({ THREE, scene, M, toon, add, box }) {
-  const floorMat  = toon({ color: '#d8ccb4' });
-  const wallMat   = toon({ color: '#c4ae8c' });
-  const stoneMat  = toon({ color: '#b7b3ab' });
-  const plinthMat = toon({ color: '#9c968d' });
-  const ropeMat   = toon({ color: '#a82230' });
-  const brassMat  = toon({ color: '#d4a644' });
-  const woodMat   = toon({ color: '#6b472a' });
-  const crownMat  = toon({ color: '#f2c14e' });
-  const leafMat   = toon({ color: '#456b3a' });
-
-  // Courtyard tiled floor
-  add(box(28, 0.4, 28), floorMat, 0, -0.2, 0);
-
-  // Back Mediterranean colonnade wall & arches (depth behind statue — never a flat brick sheet!)
-  add(box(24, 5.2, 0.8), wallMat, 0, 2.6, -6.5);
-  for (let x = -8; x <= 8; x += 4) {
-    add(new THREE.CylinderGeometry(0.32, 0.36, 4.6, 10), stoneMat, x, 2.3, -5.2);
-    add(box(0.9, 0.3, 0.9), stoneMat, x, 4.75, -5.2);
+  put(box(40, 0.2, 40), paving, 0, -0.1, 0);
+  put(box(22, 2.6, 0.5), plaster, 0, 1.3, -7);
+  put(box(22.4, 0.3, 0.8), tile, 0, 2.75, -7);
+  for (let x = -9; x <= 9; x += 3) { put(box(1.2, 1.5, 0.1), dark, x, 0.75, -6.72); put(cyl(0.6, 0.6, 0.1), dark, x, 1.5, -6.72).rotation.x = Math.PI / 2; }
+  for (const x of [-7.5, -4.6, 4.6, 7.5]) { put(cyl(0.14, 0.2, 0.9, 8), wood, x, 0.45, -5.4); put(new THREE.ConeGeometry(0.7, 3.8, 10), leaf, x, 2.7, -5.4); }
+  for (const [x, r] of [[-18, 8], [2, 11], [20, 7]]) put(ball(r), hill, x, -3.5, -30);
+  for (const [x, z, m] of [[-6.2, -1.5, red], [6.2, -1.0, teal]]) {
+    put(box(1.8, 0.8, 1.0), wood, x, 0.4, z);
+    for (const dx of [-0.85, 0.85]) put(cyl(0.05, 0.05, 2.0, 8), wood, x + dx, 1.0, z);
+    for (let i = 0; i < 6; i++) put(box(0.34, 0.12, 1.3), i % 2 ? plaster : m, x - 0.85 + i * 0.34, 2.05, z);
+    for (let i = 0; i < 4; i++) put(ball(0.14), gold, x - 0.55 + i * 0.36, 0.93, z + 0.2);
   }
-  add(box(18, 0.55, 1.2), stoneMat, 0, 5.15, -5.2);
+  // rope barrier (matches COLLIDERS)
+  for (const [x, z] of [[-1.0, 2.3], [0.85, 2.3], [2.7, 2.3], [2.7, 0.35], [2.7, -1.6]]) { put(cyl(0.05, 0.07, 0.8, 10), gold, x, 0.4, z); put(ball(0.08), gold, x, 0.84, z); }
+  put(box(3.7, 0.07, 0.07), red, 0.85, 0.68, 2.3); put(box(0.07, 0.07, 3.9), red, 2.7, 0.68, 0.35);
 
-  // Side cypress trees for silhouette depth
-  for (const [cx, cz] of [[-6.5, -4.0], [6.5, -4.0], [-7.5, 1.5], [7.5, 1.5]]) {
-    add(new THREE.CylinderGeometry(0.18, 0.24, 1.4, 8), woodMat, cx, 0.7, cz);
-    add(new THREE.ConeGeometry(0.85, 3.8, 9), leafMat, cx, 3.1, cz);
-  }
+  // shim UNDER the front-left edge of the stone base; stone sill carries the back
+  shim = put(box(0.34, 0.16, 0.36), wood, -0.45, 0.08, 0.4);
+  put(box(1.3, 0.16, 0.3), stone, 0, 0.08, -0.32);
 
-  // Stone plinth (matches COLLIDERS.statue_plinth [-0.95..0.95] x [-0.95..0.95])
-  add(box(1.85, 0.98, 1.85), plinthMat, 0, 0.57, 0); // raised 0.08m on front edge above shim
+  // statue group pivots on the right bottom edge of its base
+  statue = new THREE.Group(); statue.position.set(0.7, 0.16, 0); root.add(statue);
+  const s = (geo, x, y, z, mat = marble) => put(geo, mat, x - 0.7, y, z, statue);
+  s(box(1.4, 0.34, 1.0), 0, 0.17, 0, stone); s(box(1.15, 0.14, 0.82), 0, 0.41, 0, stone);
+  s(cyl(0.3, 0.52, 1.35, 18), 0, 1.15, 0);
+  for (let i = 0; i < 9; i++) { const a = -1.4 + i * 0.35; s(cyl(0.035, 0.075, 1.2, 8), Math.sin(a) * 0.4, 1.08, Math.cos(a) * 0.4); }
+  s(cyl(0.38, 0.3, 0.55, 16), 0, 2.08, 0); s(ball(0.2), -0.34, 2.28, 0); s(ball(0.2), 0.34, 2.28, 0);
+  s(cyl(0.11, 0.12, 0.2, 10), 0, 2.44, 0); s(ball(0.27), 0, 2.72, 0);
+  s(new THREE.ConeGeometry(0.17, 0.34, 10), 0, 2.45, 0.2).rotation.x = Math.PI;
+  for (const x of [-0.09, 0.09]) s(ball(0.04), x, 2.77, 0.25, stone);
+  s(cyl(0.045, 0.06, 0.16, 8), 0, 2.7, 0.29);
+  s(cyl(0.09, 0.11, 0.75, 10), -0.55, 2.55, 0).rotation.z = 0.55; s(ball(0.11), -0.76, 2.9, 0); s(cyl(0.07, 0.07, 0.55, 10), -0.76, 3.0, 0, gold);
+  s(cyl(0.09, 0.1, 0.75, 10), 0.48, 1.95, 0.08).rotation.z = 0.2; s(ball(0.11), 0.56, 1.55, 0.1);
+  s(box(0.14, 1.0, 0.08), 0.02, 1.85, 0.34).rotation.z = 0.6;
 
-  // Rotting wooden shim wedged physically UNDER the front stone base edge
-  shimMesh = add(box(0.42, 0.09, 0.24), woodMat, 0, 0.045, 0.86);
-
-  // Statue group pivots from plinth top so shove makes it visibly lean!
-  statueGroup = new THREE.Group();
-  statueGroup.position.set(0, 1.06, 0);
-  scene.add(statueGroup);
-
-  add(box(0.92, 0.95, 0.55), stoneMat, 0, 0.92, 0, statueGroup);                       // torso
-  add(new THREE.CylinderGeometry(0.19, 0.21, 0.55, 8), stoneMat, -0.22, 0.28, 0, statueGroup); // left leg
-  add(new THREE.CylinderGeometry(0.19, 0.21, 0.55, 8), stoneMat, 0.22, 0.28, 0, statueGroup);  // right leg
-  add(new THREE.SphereGeometry(0.28, 12, 10), stoneMat, 0, 1.66, 0, statueGroup);      // head
-  add(box(0.24, 0.72, 0.24), stoneMat, -0.58, 0.98, 0.08, statueGroup);                // left arm
-  add(box(0.24, 0.72, 0.24), stoneMat, 0.58, 0.98, 0.08, statueGroup);                 // right arm
-
-  // Golden crown (starts on statue head, tumbles cleanly to rest BY sandals after f=882)
-  crownMesh = add(new THREE.TorusGeometry(0.24, 0.055, 8, 18), crownMat, 0, 2.86, 0);
-  crownMesh.rotation.x = Math.PI / 2;
-
-  // 4 brass stanchion posts + 4 red velvet rope segments (matches COLLIDERS 1:1)
-  const corners = [[-2.05, 1.95], [2.05, 1.95], [-2.05, -1.95], [2.05, -1.95]];
-  for (const [px, pz] of corners) {
-    add(new THREE.CylinderGeometry(0.055, 0.075, 0.96, 10), brassMat, px, 0.48, pz);
-    add(new THREE.SphereGeometry(0.085, 10, 8), brassMat, px, 0.99, pz);
-  }
-  const ropeSegs = [
-    { x: 0, z: 1.95, w: 4.1, d: 0.09 },
-    { x: 0, z: -1.95, w: 4.1, d: 0.09 },
-    { x: -2.05, z: 0, w: 0.09, d: 3.9 },
-    { x: 2.05, z: 0, w: 0.09, d: 3.9 },
-  ];
-  for (const r of ropeSegs) add(box(r.w, 0.08, r.d), ropeMat, r.x, 0.78, r.z);
-
-  // Wooden courtyard crates well outside the rope for visual richness
-  add(box(0.7, 0.55, 0.7), woodMat, -3.4, 0.275, -1.2);
-  add(box(0.6, 0.45, 0.6), woodMat, 3.6, 0.225, -1.0);
+  crown = new THREE.Group(); root.add(crown);
+  put(new THREE.TorusGeometry(0.23, 0.045, 10, 24), gold, 0, 0, 0, crown).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; put(new THREE.ConeGeometry(0.055, 0.17, 8), gold, Math.cos(a) * 0.23, 0.11, Math.sin(a) * 0.23, crown); put(ball(0.03), i % 2 ? red : teal, Math.cos(a) * 0.275, 0, Math.sin(a) * 0.275, crown); }
 }
 
-export const worldAt = (f) => ({
-  scene: 'courtyard',
-  groundY: GROUND,
-  colliders: COLLIDERS,
-  props: [
-    { type: 'box', id: 'wood_shim_under_base', x: 0.0, y: 0.045, z: 0.86, w: 0.42, h: 0.09, d: 0.24 },
-  ],
-  statueLean: f < 805 ? 0 : lerp(0, 0.24, smooth(ramp(f, 805, 865))),
-  crownT: f < 840 ? 0 : clamp((f - 840) / 42, 0, 1),
-});
-
-export function updateScene(f, W_) {
-  if (statueGroup) statueGroup.rotation.x = W_.statueLean || 0;
-  if (crownMesh) {
-    const t = W_.crownT || 0;
-    crownMesh.position.set(
-      lerp(0, -0.15, t),
-      lerp(2.86, 0.06, t * t),
-      lerp(0, 2.75, t)
-    );
-    crownMesh.rotation.x = Math.PI / 2 + t * 0.45;
-  }
+const leanAt = (f) => 0.2 * SL.smooth(SL.ramp(f, 1004, 1075)) + 0.02 * Math.sin(SL.ramp(f, 1075, 1100) * 9) * (1 - SL.ramp(f, 1075, 1100)) + 0.07 * SL.smooth(SL.ramp(f, 1338, 1356));
+export const worldAt = (f) => ({ scene: 'custom', groundY: 0, colliders: COLLIDERS, props: [], lean: leanAt(f), crownT: SL.ramp(f, 1100, 1165) });
+export function updateScene(f, W) {
+  if (statue) statue.rotation.z = -(W.lean || 0);
+  if (shim) shim.position.x = -0.45 - 0.22 * SL.smooth(SL.ramp(f, 1008, 1030));
+  if (!crown) return;
+  // head position follows the leaning statue, then the crown falls to the merchant's sandals
+  const a = -leanAt(Math.min(f, 1100)), dx = -0.7, dy = 2.96;
+  const head = [0.7 + dx * Math.cos(a) - dy * Math.sin(a), 0.16 + dx * Math.sin(a) + dy * Math.cos(a), 0];
+  const t = W.crownT || 0, slide = SL.ramp(f, 1080, 1100) * 0.14;
+  if (t <= 0) { crown.position.set(head[0] + slide, head[1], 0.03); crown.rotation.set(0, 0, a - slide * 2); return; }
+  const bounce = f > 1165 ? Math.abs(Math.sin((f - 1165) * 0.35)) * 0.14 * Math.max(0, 1 - (f - 1165) / 22) : 0;
+  crown.position.set(SL.lerp(head[0] + 0.14, 1.6, t), SL.lerp(head[1], 0.06, t * t) + bounce, SL.lerp(0.03, 1.5, t));
+  crown.rotation.set((1 - t) * t * 6, t * 3, (1 - t) * a);
 }
 
-const R = (T, who, o, pos, extra = {}) => ({
-  key: who + JSON.stringify(o),
-  draw: (p) => T.romanFront && T.romanFront(p, who, o),
-  x: pos[0], y: pos[1], z: pos[2], ground: GROUND, radius: 0.34, ...extra,
-});
-
-// ALL actors stand strictly OUTSIDE rope_front (z >= 2.37) and >= 0.85m apart from each other
 export const actorsAt = (f, T) => {
-  const S = shotAt(f);
-  const tint = S.light === 'golden' ? '#ffe2c8' : '#ffffff';
-  const out = [];
+  const S = shotAt(f), tint = S.light === 'golden' ? '#ffe6cc' : '#ffffff', out = [];
+  if (S.id === 'shim_macro' || S.id === 'tap_macro') return out;
+  const bk = (seed) => SL.blink(f, seed);
+  const shocked = f >= 1040;
 
-  if (S.id === 'statue_hero' || S.id === 'chisel_macro' || S.id === 'shim_macro') return out;
-  if (S.id === 'crown_macro') {
-    out.push(R(T, 'merchant', { seed: 2, expr: 'shock', blink: 0, look: -0.4 }, [0.68, GROUND, 2.90], { tint }));
-    return out;
+  // merchant: points at statue, laughs on the boast, recoils at the lean
+  let m = { seed: 2, expr: 'smirk', blink: bk(2), look: -0.6 };
+  if (S.id === 'hero_low') m = { ...m, L: 'point' };
+  if (S.id === 'boast') m = { ...m, expr: f % 16 < 8 ? 'laugh' : 'grin', blink: 0, L: f < 355 ? 'point' : 'thumb' };
+  if (S.id === 'clang') m = { ...m, expr: f < 630 ? 'shock' : 'grin', L: f >= 637 ? 'point' : 'hang' };
+  if (S.id === 'silence') m = { ...m, expr: 'nervous' };
+  if (shocked) m = { ...m, expr: 'shock', blink: 0, L: f < 1173 ? 'up' : 'cheek' };
+  const recoil = SL.walk(f, 1040, 1070, [1.55, 1.25], [1.95, 1.15]);
+  out.push(SL.actor(T, 'merchant', m, recoil.x, recoil.z, { tint, y: recoil.bob, roll: recoil.roll, subject: S.id === 'crown_macro' }));
+
+  // sculptor: walks in through the rope gap, winds up, crouches, points, shoves
+  if (S.a >= 402 && S.id !== 'crown_macro') {
+    let o = { seed: 1, expr: 'stern', blink: bk(1), look: 0.6, propL: 'chisel', propR: 'mallet' };
+    let pos = { x: -1.3, z: 0.95, bob: 0.008 * Math.sin(f * 0.12), roll: 0 };
+    if (S.id === 'step_up') pos = SL.walk(f, 404, 492, [-2.3, 3.7], [-1.3, 0.95]);
+    if (S.id === 'windup') o = { ...o, expr: 'squint', R: f > 535 ? 'lift' : 'reach' };
+    if (S.id === 'clang') o = { ...o, expr: 'neutral' };
+    if (S.id === 'crouch') {
+      const d = SL.smooth(SL.ramp(f, 670, 700));
+      pos = { x: -1.3, z: 0.95, bob: -0.42 * d, roll: -0.12 * d };
+      o = { seed: 1, expr: 'lookDown', blink: bk(1), look: 0.8, R: f > 715 ? 'point' : 'hang' };
+    }
+    if (S.id === 'silence') o = { seed: 1, expr: 'neutral', blink: bk(1), look: 0.4, R: 'hip' };
+    if (S.id === 'shove' || S.id === 'lean_low') {
+      const push = SL.smooth(SL.ramp(f, 990, 1004)) - 0.6 * SL.ramp(f, 1016, 1040);
+      pos = { x: -1.55 + 0.4 * push, z: 0.35, bob: 0, roll: -0.16 * push };
+      o = { seed: 1, expr: f < 1016 ? 'strain' : 'smirk', blink: 0, look: 0.9, R: f >= 988 ? 'reach' : 'hang' };
+    }
+    if (S.id === 'crown_fall' || S.id === 'outro') { o = { seed: 1, expr: 'smirk', blink: bk(1), look: 0.6, R: f > 1340 ? 'thumb' : 'hip' }; pos = { x: -1.6, z: 1.0, bob: 0.008 * Math.sin(f * 0.12), roll: 0 }; }
+    out.push(SL.actor(T, 'sculptor', o, pos.x, pos.z, { tint, y: pos.bob, roll: pos.roll }));
   }
 
-  const strike = f >= 418 && f <= 440;
-  const push   = f >= 795 && f <= 818;
-  const shocked = f >= 840;
-
-  out.push(R(T, 'sculptor', {
-    seed: 1,
-    expr: strike || push ? 'strain' : shocked ? 'smirk' : 'neutral',
-    L: 'chisel',
-    R: strike ? 'reach' : 'mallet',
-    blink: blinkAt(f, 1),
-    bob: q(0.008 * Math.sin(f * 0.12), 3),
-  }, [-0.85, GROUND, 2.85], { tint }));
-
-  out.push(R(T, 'merchant', {
-    seed: 2,
-    expr: shocked ? 'shock' : S.id === 'merchant_boast' ? 'grin' : 'smirk',
-    L: S.id === 'merchant_boast' ? 'point' : 'hang',
-    R: 'coinBag',
-    blink: shocked ? 0 : blinkAt(f, 2),
-    bob: q(0.007 * Math.sin((f + 13) * 0.11), 3),
-  }, [0.85, GROUND, 2.90], { tint }));
-
-  if (['hook_wide', 'crowd_gasp', 'crowd_murmur', 'outro_pullback'].includes(S.id)) {
-    out.push(R(T, 'apprentice', { seed: 3, expr: shocked ? 'shock' : 'neutral', R: 'broom', blink: blinkAt(f, 3) }, [-1.55, GROUND, 3.65], { tint }));
-    out.push(R(T, 'villagerA',  { seed: 4, expr: shocked ? 'shock' : 'smile',   blink: blinkAt(f, 4) }, [0.00, GROUND, 3.95], { tint }));
-    out.push(R(T, 'villagerB',  { seed: 5, expr: shocked ? 'shock' : 'neutral', L: 'basket', blink: blinkAt(f, 5) }, [1.55, GROUND, 3.65], { tint }));
+  // crowd outside the rope
+  if (/hook_wide|crowd_rope|silence|outro|clang/.test(S.id)) {
+    const look = [['apprentice', 3, -1.15, 3.35], ['villagerA', 4, -0.1, 3.05], ['villagerB', 5, 0.95, 3.45], ['scholar', 6, 1.95, 3.1]];
+    look.forEach(([who, seed, x, z], i) => {
+      const gasp = shocked || S.id === 'clang';
+      const o = { seed, expr: gasp ? 'shock' : S.id === 'silence' ? (i % 2 ? 'nervous' : 'neutral') : (i % 2 ? 'smile' : 'neutral'), blink: gasp ? 0 : bk(seed), look: (i < 2 ? 0.5 : -0.5) };
+      if (S.id === 'crowd_rope' && i === 1) o.R = 'point';
+      if (who === 'villagerB') o.propL = 'basket';
+      const p = S.id === 'crowd_rope' ? SL.walk(f, 206 + i * 8, 265 + i * 8, [x - 1.3, z + 0.35], [x, z]) : { x, z, bob: 0.012 * Math.abs(Math.sin((f + seed * 9) * 0.07)), roll: 0 };
+      out.push(SL.actor(T, who, o, p.x, p.z, { tint, y: p.bob, roll: p.roll }));
+    });
   }
-
   return out;
 };
 
-export const fxAt = () => [];
+// ---------- 2D effects, locked to kicks ----------
+const at = (key, draw, p, s, extra) => SL.fx(key, draw, [p[0], p[1] - 1.07 * s, p[2]], s, extra);
+export const fxAt = (f, T) => {
+  const out = [], S = shotAt(f);
+  const burst = (f0, len, name, p, s) => { if (f >= f0 && f < f0 + len) { const t = SL.q((f - f0) / len, 2); out.push(at(name + t, (pen) => T[name] && T[name](pen, t), p, s)); } };
+  // drifting leaves and motes
+  const macro = !!FOCUS[S.id];
+  for (let i = 0; i < 6; i++) {
+    const k = (f * 0.004 + i / 6) % 1, col = S.light === 'golden' ? '#ffd27a' : i % 2 ? '#8fbf5a' : '#fff0b0';
+    out.push(at('mote' + col, (pen) => T.fxMote && T.fxMote(pen, col), [-3.4 + k * 6.8, 3.4 - k * 2.4 + 0.2 * Math.sin(f * 0.05 + i), -1.4 + (i % 3) * 0.5], macro ? 0.05 : 0.11, { roll: f * 0.04 + i }));
+  }
+  burst(580, 14, 'fxImpact', [-0.72, 0.5, 0.62], 0.32);
+  burst(607, 24, 'fxImpact', [-0.72, 0.55, 0.7], 0.6);
+  burst(610, 34, 'fxDust', [-0.75, 0.3, 0.75], 0.7);
+  burst(1004, 30, 'fxDust', [-0.75, 1.5, 0.7], 0.6);
+  burst(1016, 34, 'fxDust', [-0.5, 0.2, 0.8], 0.8);
+  for (const f0 of [1036, 1056, 1340]) burst(f0, 20, 'fxCreak', [-0.5, 0.6, 0.85], 0.7);
+  burst(1042, 34, 'fxShockMarks', [1.9, 2.1, 1.3], 0.8);
+  burst(1165, 18, 'fxImpact', [1.6, 0.15, 1.55], 0.4);
+  burst(1165, 40, 'fxCrack', [1.6, 0.06, 1.75], 0.45);
+  burst(1167, 34, 'fxDust', [1.6, 0.15, 1.6], 0.5);
+  burst(1346, 40, 'fxDust', [0.7, 0.3, 0.8], 1.4);
+  // tap insert: the hand, chisel and mallet swing into the corner (windup, contact f580, recoil)
+  if (S.id === 'tap_macro') {
+    const swing = SL.q(f < 580 ? -0.9 * SL.smooth(SL.ramp(f, 558, 579)) : -0.9 * SL.smooth(SL.ramp(f, 584, 600)), 2);
+    out.push(at('hands' + swing, (pen) => {
+      pen.stroke([[20, 330], [190, 440]], 46, '#f5c9a0'); pen.poly([[170, 420], [200, 400], [330, 505], [305, 530]], '#8f96a0', 10); pen.ell(190, 440, 40, 40, '#f5c9a0', 10);
+      const a = -0.35 + swing, hx = 110 + Math.sin(a) * 40, hy = 250, ex = hx + Math.cos(a) * 110, ey = hy + Math.sin(a) * 150 + 60;
+      pen.stroke([[hx, hy], [ex, ey]], 30, '#8b5a2b'); pen.poly([[ex - 55, ey - 30], [ex + 55, ey - 45], [ex + 60, ey + 40], [ex - 50, ey + 55]], '#a36c39', 10); pen.ell(hx, hy, 40, 40, '#f5c9a0', 10);
+    }, [-0.92, 0.62, 0.66], 0.55));
+  }
+  // pointing finger entering the shim insert
+  if (S.id === 'shim_macro' && f > 790) {
+    const k = SL.q(SL.smooth(SL.ramp(f, 790, 815)), 2);
+    out.push(at('finger', (pen) => { pen.stroke([[60, 260], [260, 450]], 56, '#f5c9a0'); pen.ell(270, 460, 46, 46, '#f5c9a0', 10); pen.stroke([[275, 465], [380, 540]], 34, '#f5c9a0'); }, [-0.95 + 0.2 * k, 0.42 - 0.08 * k, 0.66], 0.32));
+  }
+  // nervous sweat on the merchant
+  if ((S.id === 'silence' || S.id === 'shove') && f % 30 < 22) out.push(at('sweat', (pen) => T.fxDrip && T.fxDrip(pen), [1.92, 1.9 - (f % 30) * 0.012, 1.32], 0.16));
+  return out;
+};
