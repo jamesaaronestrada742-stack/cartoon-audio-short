@@ -23,20 +23,20 @@ export const lightFor = (S) => ({ ...LIGHTS[S.light] });
 const CAMS = {
   hook_wide:   { p0: [5.6, 1.5, 9.4], p1: [3.0, 2.6, 8.4], l0: [0, 1.9, 0], l1: [0, 1.6, 0.4], fov: [46, 42] },
   hero_low:    { p0: [-2.9, 0.45, 4.6], p1: [-1.4, 0.55, 4.9], l0: [0.3, 1.9, 0], fov: [42, 38], roll: [-2, -3.5] },
-  crowd_rope:  { p0: [-5.8, 2.1, 6.2], p1: [-4.2, 1.9, 7.4], l0: [-0.2, 1.1, 2.9], l1: [0.3, 1.1, 2.6], fov: [36, 33] },
+  crowd_rope:  { p0: [-5.8, 2.1, 6.2], p1: [-4.2, 1.9, 7.4], l0: [-0.2, 1.1, 2.9], l1: [0.3, 1.1, 2.6], fov: [44, 40] },
   boast:       { p0: [-0.6, 1.9, 5.6], p1: [0.5, 1.6, 4.9], l0: [1.5, 1.45, 1.4], fov: [30, 25], roll: [0, 2] },
   step_up:     { p0: [-5.2, 2.0, 6.0], p1: [-3.9, 1.6, 4.6], l0: [-1.9, 1.1, 2.6], l1: [-1.2, 1.1, 0.9], fov: [34, 31] },
   windup:      { p0: [-3.6, 1.5, 3.9], p1: [-3.0, 1.35, 3.5], l0: [-0.85, 0.95, 0.75], fov: [33, 29] },
   tap_macro:   { p0: [-1.9, 0.95, 2.4], p1: [-1.55, 0.8, 1.95], l0: [-0.72, 0.5, 0.56], fov: [29, 23], roll: [-3, -4.5] },
   clang:       { p0: [0.6, 1.5, 6.0], p1: [1.1, 1.45, 5.0], l0: [0.3, 1.2, 0.8], l1: [0.9, 1.3, 1.1], fov: [42, 34] },
-  crouch:      { p0: [1.4, 0.4, 5.0], p1: [-0.2, 0.55, 3.9], l0: [-0.9, 0.7, 0.6], l1: [-0.8, 0.55, 0.6], fov: [36, 32], roll: [0, -2.5] },
-  shim_macro:  { p0: [-0.5, 0.7, 2.6], p1: [-0.45, 0.32, 1.85], l0: [-0.45, 0.18, 0.45], fov: [30, 22], roll: [1, 3.5] },
+  crouch:      { p0: [-3.8, 0.6, 4.6], p1: [-3.1, 0.7, 3.6], l0: [-1.0, 0.75, 0.7], l1: [-0.9, 0.55, 0.6], fov: [36, 32], roll: [0, -2.5] },
+  shim_macro:  { p0: [-1.5, 0.9, 3.1], p1: [-1.2, 0.6, 2.4], l0: [-0.55, 0.28, 0.45], fov: [30, 25], roll: [1, 3.5] },
   silence:     { p0: [-3.6, 2.4, 8.4], p1: [3.0, 2.2, 8.6], l0: [-0.3, 1.2, 2.6], l1: [0.3, 1.2, 2.6], fov: [40, 37] },
   shove:       { p0: [-0.9, 1.3, 7.4], p1: [-0.5, 1.2, 6.4], l0: [-0.2, 1.5, 0.4], fov: [40, 36], roll: [0, -2] },
   lean_low:    { p0: [3.4, 0.35, 4.6], p1: [2.9, 0.3, 4.1], l0: [0.6, 2.2, 0], fov: [44, 41], roll: [3, 5] },
-  crown_fall:  { p0: [0.2, 2.2, 7.6], p1: [1.6, 1.0, 5.2], l0: [0.7, 2.6, 0.2], l1: [1.5, 0.5, 1.3], fov: [40, 34] },
-  crown_macro: { p0: [2.6, 0.9, 3.7], p1: [2.25, 0.55, 3.0], l0: [1.62, 0.18, 1.45], fov: [31, 24], roll: [-1.5, -3] },
-  outro:       { p0: [1.6, 1.4, 6.0], p1: [-4.6, 4.2, 11.5], l0: [0.8, 1.3, 0.8], l1: [0.2, 1.5, 0.8], fov: [34, 46] },
+  crown_fall:  { p0: [0.2, 2.2, 7.6], p1: [1.6, 1.0, 5.2], l0: [0.7, 2.6, 0.2], l1: [1.65, 0.6, 1.3], fov: [42, 37] },
+  crown_macro: { p0: [0.35, 0.95, 2.22], p1: [0.65, 0.7, 2.12], l0: [1.72, 0.32, 1.35], fov: [42, 35], roll: [-1.5, -3] },
+  outro:       { p0: [4.4, 4.4, 10.5], p1: [-4.6, 4.4, 12.0], l0: [0.5, 1.4, 0.8], l1: [0.2, 1.5, 0.8], fov: [38, 46] },
 };
 const KICKS = [{ f: 580, a: 0.035 }, { f: 610, a: 0.055 }, { f: 1004, a: 0.035 }, { f: 1040, a: 0.04 }, { f: 1165, a: 0.055 }, { f: 1340, a: 0.05 }];
 export const camAt = (f) => {
@@ -46,7 +46,7 @@ export const camAt = (f) => {
   return c;
 };
 export const FOCUS = { tap_macro: [-0.72, 0.5, 0.56], shim_macro: [-0.45, 0.18, 0.45], crown_macro: [1.62, 0.18, 1.45] };
-export const PREVIEW = [40, 160, 260, 350, 450, 530, 580, 630, 730, 840, 930, 1006, 1060, 1110, 1166, 1220, 1270, 1380];
+export const PREVIEW = [40, 160, 260, 350, 450, 530, 580, 630, 730, 840, 930, 1006, 1060, 1110, 1166, 1220, 1290, 1380];
 export const dofAt = (f) => {
   const S = shotAt(f), C = camAt(f), t = FOCUS[S.id] || CAMS[S.id].l1 || CAMS[S.id].l0;
   return { focus: Math.hypot(...C.pos.map((v, i) => v - t[i])), cinf: FOCUS[S.id] ? 12 : /hook|silence|outro/.test(S.id) ? 0 : 5 };
@@ -92,8 +92,9 @@ export function buildScene({ THREE, scene, toon, add, box, P, customWorld }) {
   for (const [x, z] of [[-1.0, 2.3], [0.85, 2.3], [2.7, 2.3], [2.7, 0.35], [2.7, -1.6]]) { put(cyl(0.05, 0.07, 0.8, 10), gold, x, 0.4, z); put(ball(0.08), gold, x, 0.84, z); }
   put(box(3.7, 0.07, 0.07), red, 0.85, 0.68, 2.3); put(box(0.07, 0.07, 3.9), red, 2.7, 0.68, 0.35);
 
-  // shim UNDER the front-left edge of the stone base; stone sill carries the back
+  // rotting shim UNDER the front-left edge of the stone base; stone sill carries the back
   shim = put(box(0.34, 0.16, 0.36), wood, -0.45, 0.08, 0.4);
+  for (const [dx, dy, w, h] of [[-0.1, 0.02, 0.07, 0.04], [0.08, -0.03, 0.1, 0.03], [0.02, 0.04, 0.02, 0.07]]) put(box(w, h, 0.01), dark, dx, dy, 0.182, shim);
   put(box(1.3, 0.16, 0.3), stone, 0, 0.08, -0.32);
 
   // statue group pivots on the right bottom edge of its base
@@ -171,10 +172,10 @@ export const actorsAt = (f, T) => {
   }
 
   // crowd outside the rope
-  if (/hook_wide|crowd_rope|silence|outro|clang/.test(S.id)) {
+  if (/hook_wide|crowd_rope|silence|outro/.test(S.id)) {
     const look = [['apprentice', 3, -1.15, 3.35], ['villagerA', 4, -0.1, 3.05], ['villagerB', 5, 0.95, 3.45], ['scholar', 6, 1.95, 3.1]];
     look.forEach(([who, seed, x, z], i) => {
-      const gasp = shocked || S.id === 'clang';
+      const gasp = shocked;
       const o = { seed, expr: gasp ? 'shock' : S.id === 'silence' ? (i % 2 ? 'nervous' : 'neutral') : (i % 2 ? 'smile' : 'neutral'), blink: gasp ? 0 : bk(seed), look: (i < 2 ? 0.5 : -0.5) };
       if (S.id === 'crowd_rope' && i === 1) o.R = 'point';
       if (who === 'villagerB') o.propL = 'basket';
@@ -199,7 +200,7 @@ export const fxAt = (f, T) => {
   burst(580, 14, 'fxImpact', [-0.72, 0.5, 0.62], 0.32);
   burst(607, 24, 'fxImpact', [-0.72, 0.55, 0.7], 0.6);
   burst(610, 34, 'fxDust', [-0.75, 0.3, 0.75], 0.7);
-  burst(1004, 30, 'fxDust', [-0.75, 1.5, 0.7], 0.6);
+  burst(1004, 30, 'fxDust', [-0.75, 0.5, 0.75], 0.55);
   burst(1016, 34, 'fxDust', [-0.5, 0.2, 0.8], 0.8);
   for (const f0 of [1036, 1056, 1340]) burst(f0, 20, 'fxCreak', [-0.5, 0.6, 0.85], 0.7);
   burst(1042, 34, 'fxShockMarks', [1.9, 2.1, 1.3], 0.8);
@@ -214,12 +215,12 @@ export const fxAt = (f, T) => {
       pen.stroke([[20, 330], [190, 440]], 46, '#f5c9a0'); pen.poly([[170, 420], [200, 400], [330, 505], [305, 530]], '#8f96a0', 10); pen.ell(190, 440, 40, 40, '#f5c9a0', 10);
       const a = -0.35 + swing, hx = 110 + Math.sin(a) * 40, hy = 250, ex = hx + Math.cos(a) * 110, ey = hy + Math.sin(a) * 150 + 60;
       pen.stroke([[hx, hy], [ex, ey]], 30, '#8b5a2b'); pen.poly([[ex - 55, ey - 30], [ex + 55, ey - 45], [ex + 60, ey + 40], [ex - 50, ey + 55]], '#a36c39', 10); pen.ell(hx, hy, 40, 40, '#f5c9a0', 10);
-    }, [-0.92, 0.62, 0.66], 0.55));
+    }, [-0.72, 0.5, 0.66], 0.34));
   }
   // pointing finger entering the shim insert
   if (S.id === 'shim_macro' && f > 790) {
     const k = SL.q(SL.smooth(SL.ramp(f, 790, 815)), 2);
-    out.push(at('finger', (pen) => { pen.stroke([[60, 260], [260, 450]], 56, '#f5c9a0'); pen.ell(270, 460, 46, 46, '#f5c9a0', 10); pen.stroke([[275, 465], [380, 540]], 34, '#f5c9a0'); }, [-0.95 + 0.2 * k, 0.42 - 0.08 * k, 0.66], 0.32));
+    out.push(at('finger', (pen) => { pen.stroke([[60, 260], [260, 450]], 56, '#f5c9a0'); pen.ell(270, 460, 46, 46, '#f5c9a0', 10); pen.stroke([[275, 465], [380, 540]], 34, '#f5c9a0'); }, [-0.95 + 0.25 * k, 0.4 - 0.1 * k, 0.68], 0.32));
   }
   // nervous sweat on the merchant
   if ((S.id === 'silence' || S.id === 'shove') && f % 30 < 22) out.push(at('sweat', (pen) => T.fxDrip && T.fxDrip(pen), [1.92, 1.9 - (f % 30) * 0.012, 1.32], 0.16));
