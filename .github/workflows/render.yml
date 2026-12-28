@@ -20,10 +20,9 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 180
-    env:
-      PROJ: ${{ github.workspace }}/build
     outputs:
       story: ${{ steps.request.outputs.story }}
+      mode: ${{ steps.request.outputs.mode }}
       total_frames: ${{ steps.request.outputs.total_frames }}
       parts: ${{ steps.request.outputs.parts }}
       all_parts: ${{ steps.request.outputs.all_parts }}
@@ -35,202 +34,54 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-
-      - name: Load request and validate story
+      - name: Load request
         id: request
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json, math, os, pathlib, re, subprocess
-          request_path = pathlib.Path("render/request.json")
-          if request_path.exists():
-              try: request = json.loads(request_path.read_text())
-              except Exception as exc: raise SystemExit(f"::error::invalid render/request.json: {exc}")
-          else:
-              request = {"story": "soldier", "parts": "all"}
-          story = request.get("story")
-          if not isinstance(story, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", story):
-              raise SystemExit("::error::request story must contain only letters, numbers, underscores, and hyphens")
-          folder = pathlib.Path("example") / story
-          for name in ["story.js", "script.txt", "audio.py"]:
-              if not (folder / name).is_file():
-                  raise SystemExit(f"::error::missing file: {folder / name}")
-          has_voice = (folder / "voice.mp3").is_file()
-          if has_voice:
-              print(f"Using pre-supplied {folder / 'voice.mp3'} (slots.json optional)")
-          else:
-              print(f"No pre-supplied voice found; Gemini TTS will generate {folder / 'voice.mp3'} (slots.json optional)")
-          total_text = subprocess.check_output([
-              "node", "--input-type=module", "-e",
-              "import { pathToFileURL } from 'node:url'; const { TOTAL } = await import(pathToFileURL(process.argv[1])); if (!Number.isInteger(TOTAL) || TOTAL <= 0) throw new Error('story.js must export a positive integer TOTAL'); process.stdout.write(String(TOTAL));",
-              str(folder / "story.js")
-          ], text=True).strip()
-          total = int(total_text)
-          part_count = (total + 899) // 900
-          requested = request.get("parts", "all")
-          if requested == "all":
-              parts = list(range(part_count)); all_parts = "true"
-          elif isinstance(requested, list) and requested and all(isinstance(n, int) and not isinstance(n, bool) for n in requested):
-              if len(set(requested)) != len(requested): raise SystemExit("::error::request parts contains duplicate part numbers")
-              invalid = [n for n in requested if n < 0 or n >= part_count]
-              if invalid: raise SystemExit(f"::error::request parts out of range for {total} frames: {invalid}")
-              parts = requested; all_parts = "false"
-          else:
-              raise SystemExit('::error::request parts must be "all" or a non-empty list of integer part numbers')
-          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write(f"story={story}\n")
-              out.write(f"total_frames={total}\n")
-              out.write(f"parts={json.dumps(parts, separators=(',', ':'))}\n")
-              out.write(f"all_parts={all_parts}\n")
-          print(f"Story: {story}; TOTAL: {total}; parts: {parts}")
-          PY
-
-      - name: Check engine and tools
-        run: |
-          for f in engine/main.js engine/motion.js engine/paint.js engine/roman.js engine/index.html tools/setup.sh tools/timing.py tools/render.mjs tools/finish.sh tools/scene_planner.py tools/qc_validate.py; do
-            [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }
-          done
-
+        run: python3 ops/request.py
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           pip install numpy pillow
-
-      - name: Generate voiceover
+      - name: Voiceover (mode vo only, committed to repo)
+        if: steps.request.outputs.mode == 'vo'
         env:
           STORY: ${{ steps.request.outputs.story }}
-          TOTAL_FRAMES: ${{ steps.request.outputs.total_frames }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          python3 - <<'PY'
-          import base64, json, os, pathlib, subprocess, sys, urllib.error, urllib.request
-
-          story = os.environ["STORY"]
-          folder = pathlib.Path("example") / story
-          output = folder / "voice.mp3"
-          if output.is_file():
-              print(f"Using existing {output} (skipping Gemini TTS)")
-              raise SystemExit(0)
-
-          api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-          if not api_key:
-              raise SystemExit("::error::GEMINI_API_KEY secret is empty; configure it in repository Actions secrets.")
-
-          prompt = (folder / "script.txt").read_text(encoding="utf-8").strip()
-          if not prompt:
-              raise SystemExit(f"::error::script is empty: {folder / 'script.txt'}")
-
-          payload = {
-              "contents": [{"parts": [{"text": prompt}]}],
-              "generationConfig": {
-                  "responseModalities": ["AUDIO"],
-                  "speechConfig": {
-                      "voiceConfig": {
-                          "prebuiltVoiceConfig": {"voiceName": "Orus"}
-                      }
-                  }
-              }
-          }
-
-          def request_model(model):
-              url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-              req = urllib.request.Request(
-                  url,
-                  data=json.dumps(payload).encode("utf-8"),
-                  headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
-                  method="POST",
-              )
-              try:
-                  with urllib.request.urlopen(req, timeout=300) as response:
-                      return json.loads(response.read().decode("utf-8"))
-              except urllib.error.HTTPError as exc:
-                  body = exc.read().decode("utf-8", errors="replace")
-                  try:
-                      detail = json.loads(body).get("error", {}).get("message", body)
-                  except Exception:
-                      detail = body
-                  unavailable = exc.code == 404 or (
-                      exc.code == 400 and any(term in detail.lower() for term in
-                          ("model not found", "not supported for generatecontent", "is not available"))
-                  )
-                  if unavailable:
-                      return None
-                  raise RuntimeError(f"Gemini API request failed (HTTP {exc.code}): {detail}") from None
-              except urllib.error.URLError as exc:
-                  raise RuntimeError(f"Gemini API connection failed: {exc.reason}") from None
-
-          model = "gemini-3.8-flash-tts"
-          result = request_model(model)
-          if result is None:
-              print(f"{model} unavailable; trying gemini-2.5-flash-preview-tts")
-              model = "gemini-2.5-flash-preview-tts"
-              result = request_model(model)
-              if result is None:
-                  raise SystemExit("::error::Both Gemini TTS models are unavailable.")
-
-          if isinstance(result, dict) and result.get("error"):
-              err = result["error"]
-              raise SystemExit(f"::error::Gemini API returned an error: {err.get('message', err)}")
-
-          try:
-              parts = result["candidates"][0]["content"]["parts"]
-              audio_part = next(p["inlineData"] for p in parts if isinstance(p, dict) and "inlineData" in p)
-              audio_bytes = base64.b64decode(audio_part["data"], validate=True)
-              mime_type = audio_part.get("mimeType", "").lower()
-          except Exception as exc:
-              raise SystemExit(f"::error::Gemini response did not contain valid inline audio: {exc}")
-
-          if not audio_bytes:
-              raise SystemExit("::error::Gemini returned empty audio data.")
-
-          raw_path = pathlib.Path("/tmp/gemini_orus_audio")
-          raw_path.write_bytes(audio_bytes)
-          ffmpeg = ["ffmpeg", "-v", "error", "-y"]
-          if audio_bytes[:4] == b"RIFF" or "wav" in mime_type:
-              ffmpeg += ["-i", str(raw_path)]
-          elif "pcm" in mime_type or "l16" in mime_type or not mime_type:
-              ffmpeg += ["-f", "s16le", "-ar", "24000", "-ac", "1", "-i", str(raw_path)]
-          else:
-              raise SystemExit(f"::error::Unsupported Gemini audio mimeType: {mime_type}")
-
-          ffmpeg += ["-vn", "-ar", "48000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "64k", str(output)]
-          try:
-              subprocess.run(ffmpeg, check=True)
-          except subprocess.CalledProcessError:
-              raise SystemExit("::error::ffmpeg failed to convert Gemini audio to 48 kHz mono MP3.") from None
-
-          duration = float(subprocess.check_output([
-              "ffprobe", "-v", "error", "-show_entries", "format=duration",
-              "-of", "default=noprint_wrappers=1:nokey=1", str(output)
-          ], text=True).strip())
-          if duration <= 0:
-              raise SystemExit("::error::Generated MP3 has invalid duration.")
-          print(f"Generated {output} with Gemini model {model}; exact ffprobe duration: {duration:.6f}s")
-          PY
-
-      - name: Set up project
+        run: bash ops/vo.sh
+      - name: Set up project and gates
+        if: steps.request.outputs.mode != 'vo'
         env:
           STORY: ${{ steps.request.outputs.story }}
         run: |
-          bash tools/setup.sh "$PROJ" "$STORY"
-          cp "example/$STORY/voice.mp3" "example/$STORY/script.txt" "$PROJ/"
-
-      - name: Timing
+          bash tools/setup.sh build "$STORY"
+          cp "example/$STORY/voice.mp3" "example/$STORY/script.txt" build/
+          node tools/preflight_story.mjs build/web/story.js --strict-physics
+          node tools/gates.mjs build/web "example/$STORY/voice.mp3"
+      - name: Timing, audio, mix
+        if: steps.request.outputs.mode == 'render'
         working-directory: build
-        run: python3 timing.py voice.mp3 script.txt --out work
-      - name: Scene plan
-        working-directory: build
-        run: python3 "$GITHUB_WORKSPACE/tools/scene_planner.py" work/phrases.json --out work/timeline.json
-      - name: Audio
-        working-directory: build
-        run: python3 audio.py
-      - name: Mix audio
-        working-directory: build
-        run: python3 mix.py voice.mp3 music.wav sfx.wav
+        run: |
+          python3 timing.py voice.mp3 script.txt --out work
+          python3 scene_planner.py work/phrases.json --out work/timeline.json
+          python3 audio.py
+          python3 mix.py voice.mp3 music.wav sfx.wav
+      - name: Preview contact sheet
+        if: steps.request.outputs.mode == 'preview'
+        env:
+          STORY: ${{ steps.request.outputs.story }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm install --no-save playwright@1.65.0
+          npx playwright install --with-deps chromium
+          rm -f build/node_modules/playwright
+          cp -r node_modules/playwright node_modules/playwright-core build/node_modules/
+          python3 ops/preview.py build
+          gh release upload "$STORY-preview" build/out/preview.jpg --clobber || gh release create "$STORY-preview" build/out/preview.jpg --prerelease --title "$STORY preview" --notes "Keyframe preview"
       - name: Package prep
+        if: steps.request.outputs.mode == 'render'
         run: tar --exclude=build/frames --exclude=build/out -cf prep.tar build
       - uses: actions/upload-artifact@v4
+        if: steps.request.outputs.mode == 'render'
         with:
           name: prep
           path: prep.tar
@@ -238,8 +89,9 @@ jobs:
 
   render:
     needs: prepare
+    if: needs.prepare.outputs.mode == 'render'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
@@ -258,21 +110,20 @@ jobs:
         run: |
           npm install --no-save playwright@1.65.0
           npx playwright install --with-deps chromium
+          rm -f build/node_modules/playwright
+          cp -r node_modules/playwright node_modules/playwright-core build/node_modules/
       - name: Render part
         working-directory: build
         env:
           PART: ${{ matrix.part }}
           TOTAL_FRAMES: ${{ needs.prepare.outputs.total_frames }}
-          SHARD_SIZE: ${{ env.SHARD_SIZE }}
-          RENDER_W: '720'
-          RENDER_H: '1280'
+          RENDER_W: '1080'
+          RENDER_H: '1920'
         run: |
           start=$(( PART * SHARD_SIZE ))
           end=$(( start + SHARD_SIZE ))
           (( end > TOTAL_FRAMES )) && end=$TOTAL_FRAMES
-          end=$(( end - 1 ))
-          echo "Rendering frames $start-$end"
-          node render.mjs frames "$start-$end"
+          node render.mjs frames "$start-$(( end - 1 ))"
       - uses: actions/upload-artifact@v4
         with:
           name: frames-${{ needs.prepare.outputs.story }}-${{ matrix.part }}
@@ -281,7 +132,7 @@ jobs:
 
   encode:
     needs: [prepare, render]
-    if: needs.prepare.outputs.all_parts == 'true'
+    if: needs.prepare.outputs.mode == 'render' && needs.prepare.outputs.all_parts == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -318,6 +169,5 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
           STORY: ${{ needs.prepare.outputs.story }}
         run: bash ops/publish.sh "${{ job.status }}" "build/out/$STORY.mp4" "${{ github.run_id }}" "$STORY-v1" "$STORY.mp4"
