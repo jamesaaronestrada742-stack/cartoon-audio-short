@@ -1,0 +1,6 @@
+# Market stall with striped awning and fruit, base at origin.
+counter = box(1.8,1.0,0.8, at=(0,0,0.4)) | bevel(sharp,0.04) | mat("wood", color=(0.66,0.45,0.25))
+posts = [cyl(0.05,2.1, at=(x,0,1.05)) for x in [-0.87,0.87]] | mat("post", color=(0.45,0.3,0.18))
+red = [box(0.3,1.3,0.09, at=(-0.75+i*0.6,0,2.1), rot=(12,0,0)) for i in range(3)] | mat("red", color=(0.73,0.16,0.2))
+cream = [box(0.3,1.3,0.09, at=(-0.45+i*0.6,0,2.1), rot=(12,0,0)) for i in range(3)] | mat("cream", color=(0.93,0.88,0.76))
+fruit = [sphere(0.13, at=(-0.55+i*0.36,-0.22,0.92), segs=12) for i in range(4)] | mat("orange", color=(0.95,0.62,0.15))

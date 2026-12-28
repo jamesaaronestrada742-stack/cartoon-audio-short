@@ -1,0 +1,5 @@
+# Laurel-and-spike crown, centred on origin.
+band = revolve([(0.19,-0.05),(0.26,-0.05),(0.265,0.05),(0.20,0.05),(0.19,-0.05)], segs=32) | mat("gold", color=(0.97,0.76,0.24))
+rim = torus(0.245,0.022, at=(0,0,-0.05)) | mat("gold2", color=(0.85,0.6,0.15))
+spikes = [cone(0.05,0.004,0.17, at=(cos(i*pi/4)*0.228, sin(i*pi/4)*0.228, 0.13), segs=10) for i in range(8)] | mat("gold", color=(0.97,0.76,0.24))
+gems = [sphere(0.033, at=(cos(i*pi/4)*0.268, sin(i*pi/4)*0.268, 0), segs=10) for i in range(8)] | mat("ruby", color=(0.75,0.1,0.15))
