@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Mix voice, music and SFX with fixed measured levels; no ducking or compression."""
+"""Mix voice, music and SFX with fixed measured levels; no ducking or compression.
+Output runs as long as the longer of voice and music, so the bed rings out past the last word."""
 import math
 import subprocess
 import sys
@@ -52,49 +53,35 @@ def main():
     if len(sys.argv) != 4:
         raise SystemExit("usage: python3 mix.py voice.mp3 music.wav sfx.wav")
     voice, music, sfx = (decode(p) for p in sys.argv[1:])
-    n = len(voice)
-    if not n:
+    if not voice.size:
         raise SystemExit("voice track is empty")
-    music = np.pad(music[:n], (0, max(0, n - len(music))))
-    sfx = np.pad(sfx[:n], (0, max(0, n - len(sfx))))
-
+    n = max(len(voice), len(music))
     voice_rms = gated_rms(voice)
     voice_peak = float(np.max(np.abs(voice)))
+    voice = np.pad(voice, (0, n - len(voice)))
+    music = np.pad(music[:n], (0, max(0, n - len(music))))
+    sfx = np.pad(sfx[:n], (0, max(0, n - len(sfx))))
     if voice_rms <= 0 or voice_peak <= 0:
         raise SystemExit("voice track is silent")
 
-    target_music = voice_rms * (10 ** (-6 / 20))
     music_rms = rms(music)
-    music_gain = target_music / music_rms if music_rms > 0 else 0.0
-    music *= music_gain
-
-    target_sfx = voice_rms * 0.5
+    if music_rms > 0:
+        music *= voice_rms * (10 ** (-6 / 20)) / music_rms
     sfx_rms = rms(sfx)
-    sfx_gain = target_sfx / sfx_rms if sfx_rms > 0 else 0.0
-    sfx *= sfx_gain
+    if sfx_rms > 0:
+        sfx *= voice_rms * 0.5 / sfx_rms
     sfx_peak = float(np.max(np.abs(sfx)))
-    peak_limit = 0.7 * voice_peak
-    if sfx_peak > peak_limit and sfx_peak > 0:
-        sfx *= peak_limit / sfx_peak
-        sfx_gain *= peak_limit / sfx_peak
+    if sfx_peak > 0.7 * voice_peak:
+        sfx *= 0.7 * voice_peak / sfx_peak
 
     mix = voice + music + sfx
+    fade = int(0.4 * SR)
+    mix[-fade:] *= np.linspace(1, 0, fade)
     raw_peak = float(np.max(np.abs(mix)))
     final_gain = min(1.0, CEILING / raw_peak) if raw_peak > 0 else 1.0
-    mix *= final_gain
-    # Hard peak ceiling only; no dynamics processing or time alteration.
-    mix = np.clip(mix, -CEILING, CEILING)
+    mix = np.clip(mix * final_gain, -CEILING, CEILING)
     write_wav("mix_raw.wav", mix)
-
-    print(f"Voice gated RMS: {voice_rms:.6f} ({db(voice_rms):.2f} dBFS)")
-    print(f"Voice peak:      {voice_peak:.6f} ({db(voice_peak):.2f} dBFS)")
-    print(f"Music RMS:       {rms(music):.6f} ({db(rms(music)):.2f} dBFS), "
-          f"{db(rms(music) / voice_rms):.2f} dB vs voice gated RMS")
-    print(f"SFX RMS:         {rms(sfx):.6f} ({db(rms(sfx)):.2f} dBFS), "
-          f"{db(rms(sfx) / voice_rms):.2f} dB vs voice gated RMS")
-    print(f"SFX peak:        {np.max(np.abs(sfx)):.6f} "
-          f"({np.max(np.abs(sfx)) / voice_peak:.3f}x voice peak; max 0.700x)")
-    print(f"Final gain:      {final_gain:.6f}; final peak {np.max(np.abs(mix)):.6f}")
+    print(f"Voice gated RMS {db(voice_rms):.2f} dBFS; music {db(rms(music) / voice_rms):.2f} dB, sfx {db(rms(sfx) / voice_rms):.2f} dB vs voice")
     print(f"Wrote mix_raw.wav ({len(mix) / SR:.3f}s)")
 
 

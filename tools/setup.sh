@@ -7,19 +7,34 @@ STORY_DIR="$KIT/example/$STORY"
 TOON_PIN=e3b817b6afc6cd413466d43f11ba31209e034bbf
 [ -f "$STORY_DIR/story.js" ] || { echo "missing $STORY_DIR/story.js" >&2; exit 1; }
 [ -f "$STORY_DIR/audio.py" ] || { echo "missing $STORY_DIR/audio.py" >&2; exit 1; }
-mkdir -p "$P/web/lib" "$P/work" "$P/stills" "$P/out"
+mkdir -p "$P/web/lib/loaders" "$P/web/lib/utils" "$P/web/assets" "$P/work" "$P/stills" "$P/out"
 cp "$KIT"/engine/*.js "$KIT"/engine/index.html "$P/web/"
 cat "$KIT/engine/storylib.js" "$STORY_DIR/story.js" > "$P/web/story.js"
 cp "$STORY_DIR/audio.py" "$P/audio.py"
 cp "$KIT"/tools/*.mjs "$KIT"/tools/*.py "$P/" 2>/dev/null || true
-if [ ! -f "$P/web/lib/three.module.js" ]; then
-  ( cd /tmp && rm -rf _three && mkdir _three && cd _three && npm pack three@0.160.0 >/dev/null 2>&1 && tar xzf three-0.160.0.tgz && cp package/build/three.module.js "$P_ABS/web/lib/" ) 2>/dev/null \
-  || { T="$(mktemp -d)"; (cd "$T" && npm pack three@0.160.0 >/dev/null && tar xzf three-0.160.0.tgz); cp "$T/package/build/three.module.js" "$P/web/lib/"; }
+T="$(mktemp -d)"; (cd "$T" && npm pack three@0.160.0 >/dev/null 2>&1 && tar xzf three-0.160.0.tgz)
+cp "$T/package/build/three.module.js" "$P/web/lib/"
+sed "s#from 'three'#from '../three.module.js'#" "$T/package/examples/jsm/loaders/GLTFLoader.js" > "$P/web/lib/loaders/GLTFLoader.js"
+sed "s#from 'three'#from '../three.module.js'#" "$T/package/examples/jsm/utils/BufferGeometryUtils.js" > "$P/web/lib/utils/BufferGeometryUtils.js"
+# .glb assets: CI builds them in an isolated job; locally they are built here
+if ls "$STORY_DIR"/assets/*.sculta >/dev/null 2>&1; then
+  ls "$STORY_DIR"/assets/*.glb >/dev/null 2>&1 && [ -n "$CI" ] || { [ -z "$CI" ] && bash "$KIT/ops/assets.sh" "$STORY"; }
+  cp "$STORY_DIR"/assets/*.glb "$P/web/assets/"
 fi
+# hook the generic asset loader into main.js in front of story.buildScene
+python3 - "$P/web/main.js" <<'EOF'
+import sys
+p = sys.argv[1]; s = open(p).read()
+hook = "if (typeof storyMod.buildScene === 'function') {"
+call = "T, customWorld });"
+assert s.count(hook) == 1 and s.count(call) == 1, "main.js buildScene hook moved"
+s = s.replace(hook, "const models = await loadAssets(storyMod.ASSETS, toon, customWorld);\n" + hook).replace(call, "T, customWorld, models });")
+open(p, "w").write("import { loadAssets } from './assets.js';\n" + s)
+EOF
 if [ ! -f "$KIT/vendor/toon.ts" ]; then
-  mkdir -p "$KIT/vendor"; T="$(mktemp -d)"
-  git clone -q https://github.com/mromidev/claude-animated-shorts "$T" && git -C "$T" checkout -q "$TOON_PIN"
-  cp "$T/templates/bridge/toon.ts" "$KIT/vendor/toon.ts"
+  mkdir -p "$KIT/vendor"; C="$(mktemp -d)"
+  git clone -q https://github.com/mromidev/claude-animated-shorts "$C" && git -C "$C" checkout -q "$TOON_PIN"
+  cp "$C/templates/bridge/toon.ts" "$KIT/vendor/toon.ts"
 fi
 node -e "const m=require('node:module'),fs=require('fs');fs.writeFileSync('$P/web/toonbase.js',m.stripTypeScriptTypes(fs.readFileSync('$KIT/vendor/toon.ts','utf8'),{mode:'transform'}))" 2>/dev/null
 cat "$P/web/toonbase.js" "$P/web/roman.js" "$P/web/cast_ext.js" > "$P/web/toon.js"
