@@ -33,11 +33,7 @@ export const fxHandRig = (p, tool, swing = 0, sleeve = "#e8e2d6") => {
   else for (const i of [-1, 0, 1]) p.ell(fist[0] + 14 + i * 3, fist[1] + i * 20, 20, 11, SKINC, 8);
   g.restore();
 };
-/** flat shock ring on an impact, t 0..1 */
-export const fxRing = (p, t) => {
-  p.g.save(); p.g.globalAlpha = Math.max(0, 1 - t);
-  const r = 60 + 220 * t; p.arc(300, 500, r, r * 0.42, 0, 360, 30, "#fff6d0"); p.g.restore();
-};
+// fxRing comes from toon.ts
 /** pop-in emotion mark, t 0..1 */
 export const fxEmote = (p, t, ch = "!") => {
   const g = p.g, s = t < 0.2 ? t * 6 : 1.2 - Math.min(0.2, t - 0.2);

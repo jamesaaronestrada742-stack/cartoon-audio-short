@@ -9,7 +9,9 @@ TOON_PIN=e3b817b6afc6cd413466d43f11ba31209e034bbf
 [ -f "$STORY_DIR/audio.py" ] || { echo "missing $STORY_DIR/audio.py" >&2; exit 1; }
 mkdir -p "$P/web/lib/loaders" "$P/web/lib/utils" "$P/web/assets" "$P/work" "$P/stills" "$P/out"
 cp "$KIT"/engine/*.js "$KIT"/engine/index.html "$P/web/"
+# story.js = storylib + story + optional tune.js (camera overrides)
 cat "$KIT/engine/storylib.js" "$STORY_DIR/story.js" > "$P/web/story.js"
+[ -f "$STORY_DIR/tune.js" ] && cat "$STORY_DIR/tune.js" >> "$P/web/story.js"
 cp "$STORY_DIR/audio.py" "$P/audio.py"
 cp "$KIT"/tools/*.mjs "$KIT"/tools/*.py "$P/" 2>/dev/null || true
 T="$(mktemp -d)"; (cd "$T" && npm pack three@0.160.0 >/dev/null 2>&1 && tar xzf three-0.160.0.tgz)
@@ -18,7 +20,7 @@ sed "s#from 'three'#from '../three.module.js'#" "$T/package/examples/jsm/loaders
 sed "s#from 'three'#from '../three.module.js'#" "$T/package/examples/jsm/utils/BufferGeometryUtils.js" > "$P/web/lib/utils/BufferGeometryUtils.js"
 # .glb assets: CI builds them in an isolated job; locally they are built here
 if ls "$STORY_DIR"/assets/*.sculta >/dev/null 2>&1; then
-  ls "$STORY_DIR"/assets/*.glb >/dev/null 2>&1 && [ -n "$CI" ] || { [ -z "$CI" ] && bash "$KIT/ops/assets.sh" "$STORY"; }
+  if [ -z "$CI" ]; then bash "$KIT/ops/assets.sh" "$STORY"; fi
   cp "$STORY_DIR"/assets/*.glb "$P/web/assets/"
 fi
 # hook the generic asset loader into main.js in front of story.buildScene
