@@ -17,7 +17,32 @@ env:
   SHARD_SIZE: 900
 
 jobs:
+  # third-party modeller runs alone: read-only token, no secrets, nothing persisted
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build story .sculta files into .glb
+        run: |
+          STORY=$(python3 -c "import json,re;s=json.load(open('render/request.json'))['story'];assert re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*',s);print(s)")
+          bash ops/assets.sh "$STORY"
+          mkdir -p glb && cp example/$STORY/assets/*.glb glb/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glb
+          path: glb
+          if-no-files-found: ignore
+
   prepare:
+    needs: assets
     runs-on: ubuntu-latest
     timeout-minutes: 180
     outputs:
@@ -37,6 +62,12 @@ jobs:
       - name: Load request
         id: request
         run: python3 ops/request.py
+      - name: Fetch built assets
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: glb
+          path: example/${{ steps.request.outputs.story }}/assets
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -58,7 +89,7 @@ jobs:
           node tools/preflight_story.mjs build/web/story.js --strict-physics
           node tools/gates.mjs build/web "example/$STORY/voice.mp3"
       - name: Timing, audio, mix
-        if: steps.request.outputs.mode == 'render'
+        if: steps.request.outputs.mode != 'vo'
         working-directory: build
         run: |
           python3 timing.py voice.mp3 script.txt --out work
@@ -76,7 +107,7 @@ jobs:
           rm -f build/node_modules/playwright
           cp -r node_modules/playwright node_modules/playwright-core build/node_modules/
           python3 ops/preview.py build
-          gh release upload "$STORY-preview" build/out/preview.jpg --clobber || gh release create "$STORY-preview" build/out/preview.jpg --prerelease --title "$STORY preview" --notes "Keyframe preview"
+          gh release upload "$STORY-preview" build/out/preview.jpg build/mix_raw.wav --clobber || gh release create "$STORY-preview" build/out/preview.jpg build/mix_raw.wav --prerelease --title "$STORY preview" --notes "Keyframe sheet and audio mix"
       - name: Package prep
         if: steps.request.outputs.mode == 'render'
         run: tar --exclude=build/frames --exclude=build/out -cf prep.tar build
