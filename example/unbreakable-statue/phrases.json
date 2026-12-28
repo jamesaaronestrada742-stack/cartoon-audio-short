@@ -1,0 +1,209 @@
+{
+ "duration": 45.22,
+ "fps": 30,
+ "frames30": 1357,
+ "source": "silence-phrase-dp (db=-35, cost=3.52)",
+ "timeline_alignment_method": "silence-phrase-dp",
+ "word_timestamps_exact": false,
+ "silence_threshold_db": -35,
+ "segments": [
+  [
+   0.0,
+   3.621
+  ],
+  [
+   4.019,
+   6.562
+  ],
+  [
+   7.027,
+   9.845
+  ],
+  [
+   10.443,
+   12.902
+  ],
+  [
+   13.565,
+   16.168
+  ],
+  [
+   16.824,
+   17.744
+  ],
+  [
+   18.207,
+   19.826
+  ],
+  [
+   20.331,
+   20.724
+  ],
+  [
+   21.233,
+   21.763
+  ],
+  [
+   22.343,
+   25.177
+  ],
+  [
+   25.731,
+   29.21
+  ],
+  [
+   29.842,
+   30.846
+  ],
+  [
+   30.99,
+   31.679
+  ],
+  [
+   32.464,
+   33.385
+  ],
+  [
+   34.054,
+   35.412
+  ],
+  [
+   36.061,
+   38.876
+  ],
+  [
+   39.349,
+   41.414
+  ],
+  [
+   42.153,
+   43.483
+  ],
+  [
+   43.875,
+   45.22
+  ]
+ ],
+ "phrases": [
+  {
+   "text": "For twenty years, no one could knock down this stone statue.",
+   "s": 0.0,
+   "e": 3.621,
+   "f0": 0,
+   "f1": 109,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Merchants called it the unbreakable monument.",
+   "s": 4.019,
+   "e": 6.562,
+   "f0": 121,
+   "f1": 197,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Crowds lined up outside the red rope just to stare.",
+   "s": 7.027,
+   "e": 9.845,
+   "f0": 211,
+   "f1": 295,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "The owner bragged not even a hammer could crack it.",
+   "s": 10.443,
+   "e": 12.902,
+   "f0": 313,
+   "f1": 387,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Until one tired sculptor stepped up with a chisel.",
+   "s": 13.565,
+   "e": 16.168,
+   "f0": 407,
+   "f1": 485,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "He didn't swing hard\u2014he tapped the front corner once.",
+   "s": 16.824,
+   "e": 19.826,
+   "f0": 505,
+   "f1": 595,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Clang.",
+   "s": 20.331,
+   "e": 20.724,
+   "f0": 610,
+   "f1": 622,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Nothing broke.",
+   "s": 21.233,
+   "e": 21.763,
+   "f0": 637,
+   "f1": 653,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Then he crouched low and pointed beneath the stone.",
+   "s": 22.343,
+   "e": 25.177,
+   "f0": 670,
+   "f1": 755,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Right under the base sat a single rotting wooden shim.",
+   "s": 25.731,
+   "e": 29.21,
+   "f0": 772,
+   "f1": 876,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "The whole courtyard went dead silent.",
+   "s": 29.842,
+   "e": 31.679,
+   "f0": 895,
+   "f1": 950,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "One gentle shove\u2014and the giant began to lean.",
+   "s": 32.464,
+   "e": 35.412,
+   "f0": 974,
+   "f1": 1062,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Its golden crown slipped loose and tumbled down.",
+   "s": 36.061,
+   "e": 38.876,
+   "f0": 1082,
+   "f1": 1166,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Stopping right beside the merchant's sandals.",
+   "s": 39.349,
+   "e": 41.414,
+   "f0": 1180,
+   "f1": 1242,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Because even stone falls when its foundation is fake.",
+   "s": 42.153,
+   "e": 45.22,
+   "f0": 1265,
+   "f1": 1357,
+   "confidence": "pause-aligned"
+  }
+ ]
+}
