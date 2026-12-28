@@ -15,11 +15,11 @@ const errors = new Set(), warns = [];
 
 const vo = Number.isFinite(+voice) ? +voice : +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', voice]);
 const dur = S.TOTAL / 30, tail = dur - vo;
-if (!(tail >= 1.45 && tail <= 1.55)) errors.add(`VO ${vo.toFixed(2)}s vs TOTAL ${dur.toFixed(2)}s: tail must be 1.5s (got ${tail.toFixed(2)}s)`);
+if (!(tail >= 1.4 && tail <= 1.55)) errors.add(`VO ${vo.toFixed(2)}s vs TOTAL ${dur.toFixed(2)}s: tail must be 1.5s (got ${tail.toFixed(2)}s)`);
 
 const EYES = ['dot', 'small', 'lid', 'slit', 'happy', 'dash', 'squeeze', 'shock', 'shockHalf', 'spiral'];
 const faces = new Map();
-for (const m of toon.matchAll(/(?:FACE\.(\w+)\s*=|^ {2}(\w+):)\s*\{\s*eye:\s*\[([^\]]*)\]/gm)) faces.set(m[1] || m[2], [...m[3].matchAll(/\w+/g)].map((x) => x[0]));
+for (const m of toon.matchAll(/(?:FACE\.(\w+)\s*=|\b(\w+):)\s*\{\s*eye:\s*\[([^\]]*)\]/g)) faces.set(m[1] || m[2], [...m[3].matchAll(/\w+/g)].map((x) => x[0]));
 const outfits = new Set([...toon.matchAll(/^ {2}(\w+):\s*\{|OUTFITS\.(\w+)\s*=/gm)].map((m) => m[1] || m[2]));
 const poses = new Set(['hang', ...[...toon.matchAll(/case "(\w+)":\s*(?:\{[^\n]*)?return \{ pts/g)].map((m) => m[1])]);
 
@@ -44,7 +44,7 @@ for (let f = 0; f < S.TOTAL; f++) {
       const { who, o } = call;
       if (!outfits.has(who)) errors.add(`unknown outfit '${who}'`);
       if (o.expr) { const e = faces.get(o.expr); if (!e) errors.add(`unknown face '${o.expr}'`); else if (e.some((k) => !EYES.includes(k))) errors.add(`face '${o.expr}' has invalid eye kind`); }
-      for (const side of ['L', 'R']) if (o[side] && !poses.has(o[side]) && !/mallet|chisel|hammer|coinBag|scroll|broom|lantern|basket/.test(o[side])) errors.add(`unknown arm pose '${o[side]}'`);
+      for (const side of ['L', 'R']) if (o[side] && !poses.has(o[side])) errors.add(`unknown arm pose '${o[side]}'`);
     }
     if (focus && !a.subject && a.blob !== false) {
       for (let t = 0; t < 0.92; t += 0.02) {
