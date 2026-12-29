@@ -12,7 +12,13 @@ export const romanCrouch = (p, who, opts = {}) => {
     p.stroke([[300 + s * 0.22 * HH, 970], [300 + s * 0.42 * HH, 972]], 0.1 * HH, "#5a3b2a");
   }
   g.save(); g.translate(0, d); g.beginPath(); g.rect(-300, -900, 1200, bot + 12 + 900); g.clip();
-  romanFront(p, who, opts); g.restore();
+  const point = opts.R === "point";
+  romanFront(p, who, point ? { ...opts, R: "belly", propR: "none" } : opts); g.restore();
+  if (point) { // thick foreground arm and finger aimed down at the object
+    const a1 = [300 + 0.32 * HH, bot - 0.66 * HH + d], el = [300 + 0.85 * HH, bot - 0.42 * HH + d], tip = [300 + 1.3 * HH, bot - 0.08 * HH + d];
+    limb(p, a1, el, 0.17 * HH, "#e8e2d6"); limb(p, el, tip, 0.11 * HH, "#f5c9a0"); p.ell(tip[0], tip[1], 0.11 * HH, 0.1 * HH, "#f5c9a0", 10);
+    limb(p, tip, [tip[0] + 0.2 * HH, tip[1] + 0.17 * HH], 0.055 * HH, "#f5c9a0");
+  }
 };
 
 const SKINC = "#f5c9a0", LINE = "#241624";
