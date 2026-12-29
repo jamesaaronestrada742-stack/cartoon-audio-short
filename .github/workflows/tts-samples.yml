@@ -1,0 +1,37 @@
+name: tts-samples
+
+# Renders one hook line in each candidate narrator voice and uploads the mp3s to release `tts-samples`.
+# Trigger: commit render/tts_samples.json  {"voices": [...], "line": "..."}
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['render/tts_samples.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tts-samples
+  cancel-in-progress: true
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Generate samples
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 ops/tts_samples.py render/tts_samples.json out
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload tts-samples out/*.mp3 --clobber || gh release create tts-samples out/*.mp3 --prerelease --title "TTS voice samples" --notes "Narrator candidates"
