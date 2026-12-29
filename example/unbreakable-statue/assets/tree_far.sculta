@@ -1,0 +1,4 @@
+# Far-LOD cypress silhouette.
+t = cyl(0.12,1.0) | mat("trunk", color=(0.40,0.28,0.19))
+c1 = cone(0.75,0.05,3.0, at=(0,0,2.0), segs=8) | mat("leafB", color=(0.27,0.47,0.29))
+c2 = cone(0.45,0.01,1.8, at=(0,0,3.8), segs=8) | mat("leafC", color=(0.33,0.54,0.32))
