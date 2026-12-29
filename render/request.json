@@ -1,6 +1,5 @@
 {
   "story": "unbreakable-statue",
   "parts": "all",
-  "mode": "preview",
-  "rev": 3
+  "mode": "render"
 }
