@@ -3,11 +3,14 @@
 example/<story>/dialogue.txt: one line per utterance, `[ROLE] text` (untagged = NARRATOR).
 example/<story>/cast.json (optional): {"MERCHANT": "male-middle", "GIRL": {"profile": "girl"}, "X": {"voice": "Kore"}}
 Writes voice.mp3 (clips back to back + 1.5 s tail), vo.json (line frames + per-frame mouth amplitude per role)
-and script.txt (plain spoken text for timing.py). Re-runs only when dialogue/cast/voices change."""
-import base64, hashlib, json, os, pathlib, re, subprocess, sys, urllib.error, urllib.request, wave
+and script.txt (plain spoken text for timing.py). Re-runs only when dialogue/cast/voices change.
+Requests are throttled and retried with backoff because the API enforces per-minute quotas."""
+import base64, hashlib, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request, wave
 import numpy as np
 
 SR, FPS, LEAD, GAP, TAIL = 48000, 30, 0.15, 0.14, 1.5
+PAUSE = 7        # seconds between requests
+RETRIES = 5      # per model, on quota errors
 story = sys.argv[1]
 folder = pathlib.Path("example") / story
 voices = json.loads(pathlib.Path("ops/voices.json").read_text())
@@ -45,21 +48,37 @@ if not key_api:
 
 
 def synth(voice, text):
+    """Returns (bytes, None) or (None, reason) where reason is 'quota' or 'voice'."""
     payload = {"contents": [{"parts": [{"text": text}]}],
                "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+    reason = "voice"
     for model in ("gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"):
-        req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            data=json.dumps(payload).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": key_api})
-        try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                res = json.load(r)
-            part = next(p["inlineData"] for p in res["candidates"][0]["content"]["parts"] if "inlineData" in p)
-            return base64.b64decode(part["data"])
-        except urllib.error.HTTPError as e:
-            print(f"{voice} {model}: HTTP {e.code}: {e.read().decode(errors='replace')[:200]}")
-        except (StopIteration, KeyError, IndexError):
-            print(f"{voice} {model}: no audio in response")
-    return None
+        for attempt in range(RETRIES):
+            req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                data=json.dumps(payload).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": key_api})
+            try:
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    res = json.load(r)
+                part = next(p["inlineData"] for p in res["candidates"][0]["content"]["parts"] if "inlineData" in p)
+                return base64.b64decode(part["data"]), None
+            except urllib.error.HTTPError as e:
+                body = e.read().decode(errors="replace")
+                print(f"{voice} {model}: HTTP {e.code}: {body[:160].replace(chr(10), ' ')}")
+                if e.code in (429, 500, 503):
+                    reason = "quota" if e.code == 429 else reason
+                    wait = 20 * (attempt + 1)
+                    m = re.search(r"retry in ([0-9.]+)s", body)
+                    if m:
+                        wait = min(90, float(m.group(1)) + 3)
+                    print(f"waiting {wait:.0f}s before retry {attempt + 1}/{RETRIES}")
+                    time.sleep(wait)
+                    continue
+                reason = "voice"
+                break
+            except (StopIteration, KeyError, IndexError):
+                print(f"{voice} {model}: no audio in response")
+                break
+    return None, reason
 
 
 def decode(raw_bytes):
@@ -82,16 +101,18 @@ def tidy(x):
 
 
 clips = []
-for role, text in lines:
+for n, (role, text) in enumerate(lines):
+    if n:
+        time.sleep(PAUSE)
     v = voice_for(role)
-    raw = synth(v, text)
-    if raw is None and role != "NARRATOR":
-        print(f"::warning::voice {v} failed for {role}, using narrator voice")
-        raw = synth(voices["narrator"], text)
+    raw, why = synth(v, text)
+    if raw is None and role != "NARRATOR" and why == "voice":
+        print(f"::warning::voice {v} unavailable for {role}, using narrator voice")
+        raw, why = synth(voices["narrator"], text)
     if raw is None:
-        raise SystemExit(f"::error::TTS failed for [{role}] {text}")
+        raise SystemExit(f"::error::TTS failed ({why}) for [{role}] {text}")
     clips.append(tidy(decode(raw)))
-    print(f"[{role}] {v}: {len(clips[-1]) / SR:.2f}s  {text}")
+    print(f"[{role}] {v}: {len(clips[-1]) / SR:.2f}s  {text}", flush=True)
 
 t = LEAD
 placed = []
