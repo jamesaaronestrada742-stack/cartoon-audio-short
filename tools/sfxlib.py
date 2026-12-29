@@ -33,6 +33,13 @@ def _mix(*sigs):
     return out
 
 
+def _put(out, sig, offset_s):
+    """Add sig into out at offset_s seconds, clipped to the buffer (never raises on length)."""
+    o = int(offset_s * SR)
+    sig = sig[:max(0, len(out) - o)]
+    out[o:o + len(sig)] += sig
+
+
 def voiced(freq, d, formants=((700, 1), (1200, 0.6)), vib=5.0, amp=1.0):
     t = tt(d)
     f = freq * (1 + 0.02 * np.sin(2 * np.pi * vib * t))
@@ -79,10 +86,9 @@ def ring(amp=1.0):
 
 
 def chime(amp=1.0, notes=(523, 659, 784, 1046, 1318)):
-    out = np.zeros(int(SR * (1.9 + 0.1 * len(notes))))
+    out = np.zeros(int(SR * (2.1 + 0.13 * len(notes))))
     for i, hz in enumerate(notes):
-        s = tone(hz, 1.9, 1.8, 0.24); o = int(i * 0.13 * SR)
-        out[o:o + len(s)] += s
+        _put(out, tone(hz, 1.9, 1.8, 0.24), i * 0.13)
     return amp * out
 
 
@@ -92,19 +98,16 @@ def laugh(n=6, d=1.6, amp=1.0):
         base, off = 150 + 40 * _rng.random() * 3, _rng.random() * 0.25
         for k in range(5):
             s = voiced(base * (1 + 0.04 * k), 0.11, ((800, 1), (1400, 0.5)), amp=0.7) + noise(0.11, 0, 0.05)
-            o = int((off + k * 0.2) * SR)
-            if o + len(s) < len(out):
-                out[o:o + len(s)] += s * (1 - 0.12 * k)
+            _put(out, s * (1 - 0.12 * k), off + k * 0.2)
     return amp * 0.18 * out
 
 
 def gasp(n=5, d=0.9, amp=1.0):
     out = np.zeros(int(SR * d))
     for v in range(n):
-        off = _rng.random() * 0.15
         t = tt(0.55)
         s = swell(sum(np.sin(2 * np.pi * (hz * t + 110 * t * t)) for hz in (330 + 40 * v, 415, 494, 590)) * 0.07 + noise(0.55, 0, 0.35, 10))
-        o = int(off * SR); out[o:o + len(s)] += s
+        _put(out, s, _rng.random() * 0.15)
     return amp * 0.5 * out
 
 
@@ -118,9 +121,8 @@ def murmur(d=2.0, amp=1.0):
 def cheer(n=7, d=1.8, amp=1.0):
     out = np.zeros(int(SR * d))
     for v in range(n):
-        s = voiced(220 + 60 * _rng.random(), d * 0.8, ((900, 1), (1700, 0.5)), vib=6, amp=0.8)
-        o = int(_rng.random() * 0.2 * SR); out[o:o + len(s)] += s
-    return amp * 0.16 * (out + noise(d, 0, 0.9, 6) * swell(np.ones(len(out)), 1))
+        _put(out, voiced(220 + 60 * _rng.random(), d * 0.8, ((900, 1), (1700, 0.5)), vib=6, amp=0.8), _rng.random() * 0.2)
+    return amp * 0.16 * (out + noise(d, 0, 0.9, 6)[:len(out)] * swell(np.ones(len(out)), 1))
 
 
 KINDS = {k: v for k, v in globals().items() if k in ("clang", "creak", "thud", "rumble", "pop", "whoosh", "sparks", "ring", "chime", "laugh", "gasp", "murmur", "cheer")}
