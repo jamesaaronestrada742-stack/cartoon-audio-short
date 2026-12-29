@@ -8,8 +8,8 @@ out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 key = os.environ.get("GEMINI_API_KEY", "").strip()
 if not key:
     raise SystemExit("::error::GEMINI_API_KEY secret is empty")
-style = cfg.get("style", "Say this fast, punchy and excited, like a viral YouTube storyteller hooking viewers in the first seconds")
-text = f"{style}: {cfg['line']}"
+style = cfg.get("style", "")  # TTS models may read an instruction prefix aloud; empty by default
+text = f"{style}: {cfg['line']}" if style else cfg["line"]
 failed = []
 for voice in cfg["voices"]:
     payload = {"contents": [{"parts": [{"text": text}]}],
