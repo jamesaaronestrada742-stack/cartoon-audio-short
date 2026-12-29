@@ -9,11 +9,21 @@ TOON_PIN=e3b817b6afc6cd413466d43f11ba31209e034bbf
 [ -f "$STORY_DIR/audio.py" ] || { echo "missing $STORY_DIR/audio.py" >&2; exit 1; }
 mkdir -p "$P/web/lib/loaders" "$P/web/lib/utils" "$P/web/assets" "$P/work" "$P/stills" "$P/out"
 cp "$KIT"/engine/*.js "$KIT"/engine/index.html "$P/web/"
-# story.js = storylib + story + optional tune.js (camera overrides)
-cat "$KIT/engine/storylib.js" "$STORY_DIR/story.js" > "$P/web/story.js"
-[ -f "$STORY_DIR/tune.js" ] && cat "$STORY_DIR/tune.js" >> "$P/web/story.js"
+# sharper textures from near to mid range (cards and painted floors)
+sed -i 's/anisotropy = 4/anisotropy = 16/' "$P/web/paint.js" "$P/web/main.js"
+# story.js = VO data + storylib + camera rig + voice helpers + story + optional tune.js
+{
+  if [ -f "$STORY_DIR/vo.json" ]; then printf 'const VO = %s;\n' "$(cat "$STORY_DIR/vo.json")"; else echo 'const VO = { total: 0, lines: [], amp: {} };'; fi
+  cat "$KIT/engine/storylib.js" "$KIT/engine/camrig.js" "$KIT/engine/votalk.js" "$STORY_DIR/story.js"
+  [ -f "$STORY_DIR/tune.js" ] && cat "$STORY_DIR/tune.js"
+  true
+} > "$P/web/story.js"
 cp "$STORY_DIR/audio.py" "$P/audio.py"
 cp "$KIT"/tools/*.mjs "$KIT"/tools/*.py "$P/" 2>/dev/null || true
+# sound cues declared by the story (export const CUES = [{ f, kind, ... }]) -> cues.json for audio.py
+cp "$P/web/story.js" "$P/web/_cues.mjs"
+node --input-type=module -e "import fs from 'node:fs'; import {pathToFileURL} from 'node:url'; const s = await import(pathToFileURL(process.argv[1])); fs.writeFileSync(process.argv[2], JSON.stringify(s.CUES || []));" "$P/web/_cues.mjs" "$P/cues.json"
+rm -f "$P/web/_cues.mjs"
 T="$(mktemp -d)"; (cd "$T" && npm pack three@0.160.0 >/dev/null 2>&1 && tar xzf three-0.160.0.tgz)
 cp "$T/package/build/three.module.js" "$P/web/lib/"
 sed "s#from 'three'#from '../three.module.js'#" "$T/package/examples/jsm/loaders/GLTFLoader.js" > "$P/web/lib/loaders/GLTFLoader.js"
