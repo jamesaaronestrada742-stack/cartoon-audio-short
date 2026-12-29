@@ -1,10 +1,13 @@
-// "The Unbreakable Statue" v5: VO-locked to voice.mp3, sculta .glb set. Uses SL (engine/storylib.js).
+// "The Unbreakable Statue" v6: every beat is timed from the measured multi-voice VO (SL.start / SL.line), so
+// re-recording the dialogue re-times the whole film. Uses SL (storylib + camrig + votalk).
 export const FPS = 30;
-export const TOTAL = 1402;
+export const TOTAL = SL.total || 1562;
+export const LINES = SL.VO.lines;
+export const SPEAKERS = { MERCHANT: 'merchant', SCULPTOR: 'sculptor', GIRL: 'villagerA', OLDMAN: 'scholar' };
 export const ASSETS = [
-  'statue', 'crown', 'shim', 'sill',
-  ...[-9, -6, -3, 0, 3, 6, 9].map((x) => ({ name: 'arch', at: [x, 0, -7] })),
-  ...[-7.5, -4.6, 4.6, 7.5].map((x, i) => ({ name: 'tree', at: [x, 0, -5.4], rotY: i, scale: i % 2 ? 0.9 : 1.05 })),
+  'statue', 'crown', 'shim', 'sill', 'stall', 'tree_far', 'arch_far',
+  ...[-9, -6, -3, 0, 3, 6, 9].map((x) => ({ name: 'arch', at: [x, 0, -7], lod: { name: 'arch_far', dist: 30 } })),
+  ...[-7.5, -4.6, 4.6, 7.5].map((x, i) => ({ name: 'tree', at: [x, 0, -5.4], rotY: i, scale: i % 2 ? 0.95 : 1.1, lod: { name: 'tree_far', dist: 24 } })),
   { name: 'stall', at: [-6.2, 0, -1.5], rotY: 0.5 }, { name: 'stall', at: [6.2, 0, -1], rotY: -0.5 },
 ];
 export const COLLIDERS = [
@@ -13,56 +16,80 @@ export const COLLIDERS = [
   { id: 'rope_right', type: 'segment', ax: 2.7, az: -1.6, bx: 2.7, bz: 2.3, halfWidth: 0.08 },
 ];
 
-// [id, first, last, light, camera]
-const L = [
-  ['hook_wide', 0, 'day', { p0: [5.6, 1.4, 9.6], p1: [3.6, 2.2, 8.4], l0: [0, 1.9, 0.6], fov: [46, 41], roll: [-3, -1] }],
-  ['hook_push', 63, 'day', { p0: [-1.8, 1.2, 6.2], p1: [-0.9, 1.9, 4.6], l0: [-0.1, 2.3, 0], fov: [40, 33], roll: [2, 4] }],
-  ['hero_low', 116, 'day', { p0: [-2.9, 0.4, 4.8], p1: [-1.2, 0.5, 4.4], l0: [0.3, 2.0, 0], fov: [44, 37], roll: [-3, -5] }],
-  ['crowd_rope', 206, 'day', { p0: [-6.2, 2.3, 7.0], p1: [-4.6, 2.0, 7.6], l0: [0, 1.1, 2.9], fov: [46, 42] }],
-  ['crowd_face', 260, 'day', { p0: [1.9, 1.5, 7.2], p1: [0.9, 1.5, 5.6], l0: [0.4, 1.3, 3.1], fov: [40, 34], roll: [3, 0] }],
-  ['boast', 308, 'day', { p0: [-0.8, 1.9, 5.8], p1: [0.2, 1.7, 5.2], l0: [1.4, 1.45, 1.2], fov: [34, 30] }],
-  ['boast_close', 355, 'day', { p0: [0.9, 1.2, 4.2], p1: [1.15, 1.3, 3.7], l0: [1.55, 1.55, 1.25], fov: [32, 27], roll: [-4, -5] }],
-  ['step_up', 402, 'day', { p0: [-5.2, 2.0, 6.2], p1: [-4.2, 1.6, 5.0], l0: [-1.9, 1.1, 2.4], l1: [-1.4, 1.1, 1.2], fov: [36, 32] }],
-  ['sculptor_close', 463, 'day', { p0: [-2.6, 0.9, 3.8], p1: [-2.2, 1.1, 3.2], l0: [-1.3, 1.35, 0.95], fov: [34, 28], roll: [3, 4] }],
-  ['windup', 500, 'day', { p0: [-3.6, 1.6, 4.2], p1: [-2.9, 1.3, 3.4], l0: [-0.95, 1.0, 0.75], fov: [36, 29] }],
-  ['tap_macro', 554, 'day', { p0: [-1.9, 0.95, 2.5], p1: [-1.45, 0.75, 1.9], l0: [-0.75, 0.48, 0.56], fov: [30, 23], roll: [-3, -5] }],
-  ['clang', 607, 'day', { p0: [1.0, 1.2, 5.6], p1: [0.5, 1.6, 4.6], l0: [-0.1, 1.7, 0.3], fov: [42, 33], roll: [4, 2] }],
-  ['smug', 637, 'day', { p0: [0.6, 1.7, 4.8], p1: [1.0, 1.5, 4.1], l0: [1.5, 1.45, 1.25], fov: [33, 28] }],
-  ['crouch', 666, 'golden', { p0: [-3.9, 0.7, 4.8], p1: [-3.0, 0.75, 3.7], l0: [-1.1, 0.75, 0.8], fov: [36, 31], roll: [0, -3] }],
-  ['point', 731, 'golden', { p0: [-2.9, 0.4, 2.9], p1: [-2.5, 0.35, 2.5], l0: [-0.85, 0.5, 0.65], fov: [38, 32], roll: [-4, -6] }],
-  ['shim_macro', 768, 'golden', { p0: [-1.6, 0.9, 3.2], p1: [-1.2, 0.55, 2.4], l0: [-0.55, 0.28, 0.45], fov: [30, 24], roll: [1, 3] }],
-  ['shim_insert', 836, 'golden', { p0: [-0.75, 0.3, 1.7], p1: [-0.55, 0.24, 1.35], l0: [-0.45, 0.13, 0.48], fov: [32, 25], roll: [4, 6] }],
-  ['silence', 885, 'golden', { p0: [-3.6, 2.4, 8.4], p1: [-1.6, 2.3, 8.2], l0: [0, 1.2, 2.4], fov: [42, 38] }],
-  ['silence_face', 931, 'golden', { p0: [2.6, 1.5, 3.9], p1: [2.35, 1.55, 3.3], l0: [1.6, 1.5, 1.25], fov: [34, 27], roll: [-2, -4] }],
-  ['shove', 968, 'golden', { p0: [-4.4, 2.2, 5.0], p1: [-3.6, 1.9, 4.2], l0: [-0.5, 1.3, 0.3], fov: [40, 34], roll: [0, -3] }],
-  ['lean_low', 1033, 'golden', { p0: [3.6, 0.35, 4.8], p1: [2.8, 0.3, 3.9], l0: [0.7, 2.1, 0.2], fov: [46, 40], roll: [4, 8] }],
-  ['crown_fall', 1082, 'golden', { p0: [0.2, 2.2, 7.6], p1: [1.6, 1.0, 5.2], l0: [0.8, 2.6, 0.2], l1: [1.65, 0.6, 1.3], fov: [42, 36], roll: [2, -2] }],
-  ['crown_macro', 1173, 'day', { p0: [0.35, 0.95, 2.22], p1: [0.7, 0.68, 2.1], l0: [1.72, 0.32, 1.35], fov: [42, 34], roll: [-1.5, -4] }],
-  ['outro_face', 1256, 'day', { p0: [-1.2, 1.5, 7.4], p1: [0.2, 1.5, 6.6], l0: [0.4, 1.35, 3.1], fov: [40, 36] }],
-  ['outro', 1311, 'day', { p0: [3.8, 3.4, 10.0], p1: [-3.6, 4.6, 12.0], l0: [0.4, 1.4, 1.0], l1: [0.2, 1.6, 1.0], fov: [42, 46], roll: [-2, 0] }],
+// ---- beats, all derived from the voice ----
+const ln = SL.line, st = SL.start;
+const TAP = ln(4).f1 - 10, SHOVE = st(10, 6), LAND = ln(11).f1 - 30, EXTRA = ln(13).f1 - 28;
+
+const CS = { id: 'cs' };
+const cams = {
+  hook_push: SL.push({ from: [1.8, 0.5, 5.8], to: [0.6, 2.2, 4.2], l0: [0, 2.7, 0], fov: [50, 33], roll: [-3, 2] }),
+  hook_crane: SL.crane({ low: [-3.2, 0.6, 6.5], high: [3.5, 3.8, 10.5], l0: [0, 2.4, 0], l1: [0, 1.4, 1.8], fov: [36, 46], swing: 1.5 }),
+  sculptor_enter: SL.glide({ from: [-5.5, 1.4, 5.5], to: [-1.9, 1.0, 3.3], l0: [-3.2, 1.2, 3.3], l1: [-1.5, 1.2, 1.2], fov: [40, 34], roll: [2, -2], bow: 0.8 }),
+  sculptor_face: SL.push({ from: [-2.6, 1.6, 3.9], to: [-1.9, 1.5, 2.6], l0: [-1.3, 1.5, 0.95], fov: [38, 26], roll: [3, -2] }),
+  merchant_boast: SL.orbit({ c: [1.7, 1.4, 1.2], r: [3.4, 2.6], a: [-35, 25], h: [1.6, 1.4], look: [1.7, 1.5, 1.2], fov: [34, 30] }),
+  merchant_close: SL.push({ from: [1.0, 1.35, 4.2], to: [1.3, 1.4, 3.2], l0: [1.7, 1.5, 1.2], fov: [30, 22], roll: [-4, -5] }),
+  girl: SL.flythrough({ pts: [[-3.8, 0.5, 6.5], [-2.2, 0.45, 5.0], [-0.4, 0.6, 4.6]], l0: [0.2, 1.2, 3.2], l1: [-0.1, 1.5, 3.05], fov: [44, 36], roll: [-2, 3] }),
+  windup: SL.glide({ from: [-4.2, 1.6, 5.2], to: [-2.5, 1.2, 3.4], l0: [-1.3, 1.2, 1.0], l1: [-0.95, 1.0, 0.75], fov: [38, 30], bow: 0.6 }),
+  tap_macro: { p0: [-2.1, 1.0, 2.8], p1: [-1.65, 0.82, 2.2], l0: [-0.86, 0.5, 0.58], fov: [34, 28], roll: [-3, -5] },
+  crowd_laugh: SL.glide({ from: [-3.5, 1.3, 6.8], to: [1.0, 1.4, 6.6], l0: [0.0, 1.3, 2.2], l1: [1.0, 1.3, 2.2], fov: [46, 44], roll: [2, -2], bow: 0.5 }),
+  merchant_smug: SL.push({ from: [3.6, 1.1, 4.2], to: [2.9, 1.4, 3.5], l0: [1.7, 1.5, 1.2], fov: [32, 26], roll: [-3, -5] }),
+  crouch: SL.orbit({ c: [-1.3, 0.7, 0.95], r: [3.4, 2.8], a: [-70, -25], h: [0.5, 0.7], look: [-1.2, 0.75, 0.8], fov: [40, 34] }),
+  point: SL.push({ from: [-2.6, 0.9, 4.4], to: [-2.2, 0.8, 3.7], l0: [-0.85, 0.66, 0.7], fov: [45, 40], roll: [-4, -6] }),
+  look_closer: SL.crane({ low: [-2.8, 0.7, 3.0], high: [-2.3, 1.5, 3.4], l0: [-1.3, 1.0, 0.95], fov: [36, 28], roll: [4, 2], swing: 0.5 }),
+  shim_macro: { p0: [-1.6, 0.9, 3.2], p1: [-1.2, 0.55, 2.4], l0: [-0.55, 0.28, 0.45], fov: [30, 24], roll: [1, 3] },
+  shim_insert: { p0: [-0.95, 0.45, 2.4], p1: [-0.75, 0.35, 2.0], l0: [-0.55, 0.16, 0.48], fov: [32, 27], roll: [4, 6] },
+  silence: SL.glide({ from: [-4.6, 2.6, 8.8], to: [-2.0, 2.5, 8.0], l0: [-0.3, 1.7, 1.6], l1: [0.2, 1.6, 1.8], fov: [40, 38], bow: 0.6 }),
+  oldman: SL.push({ from: [3.8, 1.5, 6.2], to: [2.9, 1.55, 5.1], l0: [1.95, 1.4, 3.1], fov: [34, 24], roll: [-2, -4] }),
+  shove: SL.glide({ from: [-4.8, 1.8, 5.6], to: [-2.9, 1.5, 3.9], l0: [-0.8, 1.3, 0.4], fov: [40, 34], roll: [0, -4], bow: 0.7 }),
+  gasp_crowd: SL.push({ from: [3.8, 1.4, 7.4], to: [2.6, 1.5, 6.0], l0: [1.0, 1.4, 3.0], fov: [42, 34], roll: [4, 0] }),
+  lean_low: SL.push({ from: [3.6, 0.35, 4.8], to: [2.8, 0.3, 3.9], l0: [0.7, 2.1, 0.2], fov: [46, 40], roll: [4, 8] }),
+  crown_fall: SL.crane({ low: [0.2, 2.2, 7.6], high: [1.6, 1.0, 5.2], l0: [0.8, 2.6, 0.2], l1: [1.6, 1.2, 1.4], fov: [42, 38], roll: [2, -2], swing: 0.8 }),
+  crown_track: SL.glide({ from: [2.4, 1.2, 4.8], to: [1.2, 0.55, 3.2], l0: [1.6, 1.0, 1.4], l1: [1.6, 0.4, 1.5], fov: [46, 38], roll: [-2, 2], bow: 0.5 }),
+  crown_macro: { p0: [0.0, 1.35, 2.2], p1: [0.3, 1.15, 2.16], l0: [1.8, 0.62, 1.3], fov: [63, 58], roll: [-1.5, -4] },
+  merchant_shock: SL.push({ from: [1.0, 1.5, 4.0], to: [1.5, 1.55, 2.9], l0: [1.9, 1.55, 1.15], fov: [36, 22], roll: [-3, 3] }),
+  crowd_laugh2: SL.glide({ from: [-2.5, 1.5, 7.0], to: [1.5, 1.6, 6.4], l0: [0.2, 1.3, 2.2], l1: [1.0, 1.3, 2.2], fov: [46, 44], roll: [2, -2], bow: 0.5 }),
+  outro_face: SL.crane({ low: [-2.2, 0.9, 5.5], high: [-0.4, 2.6, 7.4], l0: [0.2, 1.6, 1.4], fov: [40, 38], roll: [-2, 2], swing: 0.8 }),
+  outro_glide: SL.glide({ from: [3.6, 3.2, 9.5], to: [-0.5, 3.8, 10.2], l0: [0.3, 1.6, 1.4], fov: [40, 40], bow: 0.8 }),
+  outro: SL.crane({ low: [-0.5, 3.8, 10.2], high: [-4.6, 5.6, 13.5], l0: [0.4, 1.4, 1.0], fov: [42, 48], swing: 1.0 }),
+};
+// [id, first frame, light]
+const rows = [
+  ['hook_push', 0, 'day'], ['hook_crane', st(0, 44), 'day'], ['sculptor_enter', st(1), 'day'], ['sculptor_face', st(1, 70), 'day'],
+  ['merchant_boast', st(2), 'day'], ['merchant_close', st(2, 64), 'day'], ['girl', st(3), 'day'], ['windup', st(4), 'day'],
+  ['tap_macro', TAP - 36, 'day'], ['crowd_laugh', st(5), 'day'], ['merchant_smug', st(5, 44), 'day'],
+  ['crouch', st(6), 'golden'], ['point', st(6, 48), 'golden'], ['look_closer', st(7), 'golden'], ['shim_macro', st(8), 'golden'],
+  ['shim_insert', st(8, 66), 'golden'], ['silence', st(8, 118), 'golden'], ['oldman', st(9, -4), 'golden'], ['shove', st(10, -4), 'golden'],
+  ['gasp_crowd', st(10, 38), 'golden'], ['lean_low', st(10, 76), 'golden'], ['crown_fall', st(11), 'golden'], ['crown_track', st(11, 52), 'golden'],
+  ['crown_macro', LAND - 16, 'day'], ['merchant_shock', st(12), 'day'], ['crowd_laugh2', st(12, 58), 'day'], ['outro_face', st(13), 'day'],
+  ['outro_glide', st(13, 60), 'day'], ['outro', st(13, 114), 'day'],
 ];
-export const SHOTS = L.map(([id, a, light], i) => ({ id, a, b: i + 1 < L.length ? L[i + 1][1] - 1 : TOTAL - 1, light }));
-const CAMS = Object.fromEntries(L.map(([id, , , c]) => [id, c]));
+export const SHOTS = rows.map(([id, a, light], i) => ({ id, a, b: i + 1 < rows.length ? rows[i + 1][1] - 1 : TOTAL - 1, light }));
+const CAMS = cams;
 export const shotAt = (f) => SHOTS.find((s) => f >= s.a && f <= s.b) || SHOTS[SHOTS.length - 1];
+// far distance fades into haze (fog starts early) so the foreground always pops
 export const LIGHTS = {
-  day: { az: 122, el: 46, sky: '#c4d6f2', ground: '#9a8a62', hemi: 1.15, sun: '#fff1dc', sunI: 2.4, fog: '#cfe2f2', fogNear: 40, fogFar: 400, skyTop: '#2f86c8', skyHor: '#cfe8f4', sat: 1.12, vig: 0.2, shadowExt: 14 },
-  golden: { az: 30, el: 24, sky: '#a89cd0', ground: '#7a5440', hemi: 1.05, sun: '#ffbe78', sunI: 2.6, fog: '#f0c098', fogNear: 40, fogFar: 400, skyTop: '#6a70b4', skyHor: '#ffc886', sat: 1.12, vig: 0.28, shadowExt: 12 },
+  day: { az: 122, el: 46, sky: '#c4d6f2', ground: '#9a8a62', hemi: 1.15, sun: '#fff1dc', sunI: 2.4, fog: '#d3e2ee', fogNear: 16, fogFar: 85, skyTop: '#2f86c8', skyHor: '#d3e6f2', sat: 1.1, vig: 0.2, shadowExt: 14 },
+  golden: { az: 30, el: 24, sky: '#a89cd0', ground: '#7a5440', hemi: 1.05, sun: '#ffbe78', sunI: 2.6, fog: '#f0c8a0', fogNear: 16, fogFar: 80, skyTop: '#6a70b4', skyHor: '#ffc886', sat: 1.1, vig: 0.28, shadowExt: 12 },
 };
 export const lightFor = (S) => ({ ...LIGHTS[S.light] });
 
-const KICKS = [{ f: 116, a: 0.025 }, { f: 355, a: 0.03 }, { f: 580, a: 0.05 }, { f: 610, a: 0.09 }, { f: 768, a: 0.03 }, { f: 836, a: 0.04 }, { f: 1004, a: 0.06 }, { f: 1016, a: 0.05 }, { f: 1040, a: 0.07 }, { f: 1165, a: 0.09 }, { f: 1180, a: 0.03 }, { f: 1340, a: 0.07 }];
+const KICKS = [
+  { f: TAP, a: 0.06 }, { f: TAP + 4, a: 0.03 }, { f: SHOVE - 4, a: 0.04 }, { f: SHOVE + 12, a: 0.07 }, { f: st(10, 40), a: 0.05 },
+  { f: LAND, a: 0.09 }, { f: LAND + 10, a: 0.03 }, { f: st(12), a: 0.035 }, { f: EXTRA + 16, a: 0.08 }, { f: st(5, 8), a: 0.03 }, { f: ln(8).f0 + 118, a: 0.025 },
+];
 export const camAt = (f) => {
   const S = shotAt(f);
   const c = SL.kicks(SL.cam(CAMS[S.id], f, S.a, S.b), f, KICKS);
-  const flashAt = [610, 666].find((x) => f >= x && f < x + 5);
+  const flashAt = [TAP, LAND].find((x) => f >= x && f < x + 5);
   c.flash = flashAt === undefined ? 0 : 0.35 * (1 - (f - flashAt) / 5);
   return c;
 };
 export const FOCUS = { tap_macro: [-0.75, 0.48, 0.56], shim_macro: [-0.45, 0.18, 0.45], shim_insert: [-0.45, 0.13, 0.55], crown_macro: [1.62, 0.18, 1.45] };
-export const PREVIEW = [30, 90, 160, 235, 290, 330, 380, 440, 485, 535, 580, 615, 650, 715, 750, 800, 860, 910, 950, 1006, 1050, 1150, 1210, 1285, 1380];
+export const PREVIEW = [30, 70, 130, 200, 270, 340, 400, 460, 515, TAP + 1, 565, 600, 650, 690, 740, 790, 850, 905, 960, 1020, 1060, 1100, 1140, 1200, LAND + 2, LAND + 24, 1300, 1355, 1420, 1470, 1530];
+// short range stays sharp (little near blur); only the target plane is in focus
 export const dofAt = (f) => {
   const S = shotAt(f), C = camAt(f), t = FOCUS[S.id] || CAMS[S.id].l1 || CAMS[S.id].l0;
-  return { focus: Math.hypot(...C.pos.map((v, i) => v - t[i])), cinf: FOCUS[S.id] ? 10 : /hook_wide|silence$|outro/.test(S.id) ? 0 : 5 };
+  return { focus: Math.hypot(...C.pos.map((v, i) => v - t[i])), cinf: FOCUS[S.id] ? 6 : /hook_crane|silence|outro/.test(S.id) ? 0 : 3, near: 0.15 };
 };
 
 // ---------- world ----------
@@ -72,40 +99,43 @@ export function buildScene({ THREE, scene, toon, add, box, P, customWorld, model
   const model = (n) => (models && models[n] ? models[n].clone() : new THREE.Group());
   let paving = toon({ color: '#d9b98a' });
   if (typeof document !== 'undefined' && P && P.tex) {
-    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-    g.fillStyle = '#d9b98a'; g.fillRect(0, 0, 512, 512);
+    // 2048px paving: ~460 px per metre, so the floor stays crisp from the lens out to mid range
+    const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d');
+    g.fillStyle = '#d9b98a'; g.fillRect(0, 0, 2048, 2048);
     let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 500; i++) { g.globalAlpha = 0.12 + r() * 0.2; g.fillStyle = r() < 0.6 ? '#8a6a48' : '#ffffff'; g.beginPath(); g.arc(r() * 512, r() * 512, 1 + r() * 5, 0, 7); g.fill(); }
-    g.globalAlpha = 0.55; g.strokeStyle = '#8a6a48'; g.lineWidth = 4;
-    for (let y = 0; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); for (let x = (y / 128) % 2 ? 0 : 64; x < 512; x += 128) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 128); g.stroke(); } }
+    for (let i = 0; i < 5200; i++) { g.globalAlpha = 0.1 + r() * 0.2; g.fillStyle = r() < 0.6 ? '#8a6a48' : '#fff3dc'; g.beginPath(); g.arc(r() * 2048, r() * 2048, 2 + r() * 12, 0, 7); g.fill(); }
+    g.globalAlpha = 0.6; g.strokeStyle = '#7a5c3c'; g.lineWidth = 9;
+    for (let y = 0; y <= 2048; y += 512) { g.beginPath(); g.moveTo(0, y); g.lineTo(2048, y); g.stroke(); for (let x = (y / 512) % 2 ? 0 : 256; x < 2048; x += 512) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 512); g.stroke(); } }
     paving = toon({ map: P.tex(c, 9, 9) });
   }
-  const gold = toon({ color: '#f4c542' }), red = toon({ color: '#b3242f' }), hill = toon({ color: '#7fa45c' });
+  const gold = toon({ color: '#f4c542' }), red = toon({ color: '#b3242f' }), hill = toon({ color: '#9db89a' }), hill2 = toon({ color: '#b3c8ae' });
   const put = (geo, mat, x, y, z) => add(geo, mat, x, y, z, root);
   put(box(40, 0.2, 40), paving, 0, -0.1, 0);
   for (const [x, r] of [[-18, 8], [2, 11], [20, 7]]) put(new THREE.SphereGeometry(r, 20, 14), hill, x, -3.5, -30);
+  for (const [x, r] of [[-30, 14], [-4, 16], [26, 13]]) put(new THREE.SphereGeometry(r, 20, 14), hill2, x, -6, -52);
   for (const [x, z] of [[-1.0, 2.3], [0.85, 2.3], [2.7, 2.3], [2.7, 0.35], [2.7, -1.6]]) { put(new THREE.CylinderGeometry(0.05, 0.07, 0.8, 10), gold, x, 0.4, z); put(new THREE.SphereGeometry(0.08, 12, 10), gold, x, 0.84, z); }
   put(box(3.7, 0.07, 0.07), red, 0.85, 0.68, 2.3); put(box(0.07, 0.07, 3.9), red, 2.7, 0.68, 0.35);
 
-  // shim UNDER the front-left edge of the base, sill carries the back
   shim = model('shim'); shim.position.set(-0.45, 0.08, 0.4); root.add(shim);
   const sill = model('sill'); sill.position.set(0, 0.08, -0.32); root.add(sill);
   statue = new THREE.Group(); statue.position.set(0.7, 0.16, 0); statue.add(model('statue')); root.add(statue);
   crown = model('crown'); root.add(crown);
 }
 
-const leanAt = (f) => 0.02 * Math.sin((f - 610) * 1.6) * (f >= 610 && f < 634 ? 1 - (f - 610) / 24 : 0)
-  + 0.2 * SL.smooth(SL.ramp(f, 1004, 1075)) + 0.02 * Math.sin(SL.ramp(f, 1075, 1100) * 9) * (1 - SL.ramp(f, 1075, 1100)) + 0.07 * SL.smooth(SL.ramp(f, 1338, 1350));
-export const worldAt = (f) => ({ scene: 'custom', groundY: 0, colliders: COLLIDERS, props: [], lean: leanAt(f), crownT: SL.ramp(f, 1100, 1165) });
+const leanAt = (f) => 0.02 * Math.sin((f - TAP) * 1.6) * (f >= TAP && f < TAP + 24 ? 1 - (f - TAP) / 24 : 0)
+  + 0.2 * SL.smooth(SL.ramp(f, SHOVE + 12, SHOVE + 95)) + 0.02 * Math.sin(SL.ramp(f, SHOVE + 95, SHOVE + 120) * 9) * (1 - SL.ramp(f, SHOVE + 95, SHOVE + 120))
+  + 0.07 * SL.smooth(SL.ramp(f, EXTRA, EXTRA + 12));
+const SLIP0 = ln(11).f0, FALL0 = ln(11).f0 + 17;
+export const worldAt = (f) => ({ scene: 'custom', groundY: 0, colliders: COLLIDERS, props: [], lean: leanAt(f), crownT: SL.ramp(f, FALL0, LAND) });
 export function updateScene(f, W) {
   if (statue) statue.rotation.z = -(W.lean || 0);
-  if (shim) shim.position.x = -0.45 - 0.24 * SL.smooth(SL.ramp(f, 1008, 1022));
+  if (shim) shim.position.x = -0.45 - 0.24 * SL.smooth(SL.ramp(f, SHOVE + 2, SHOVE + 16));
   if (!crown) return;
-  const a = -leanAt(Math.min(f, 1100)), dx = -0.7, dy = 2.97;
+  const a = -leanAt(Math.min(f, SHOVE + 120)), dx = -0.7, dy = 2.97;
   const head = [0.7 + dx * Math.cos(a) - dy * Math.sin(a), 0.16 + dx * Math.sin(a) + dy * Math.cos(a), 0];
-  const t = W.crownT || 0, slide = SL.ramp(f, 1080, 1100) * 0.14;
+  const t = W.crownT || 0, slide = SL.ramp(f, SLIP0, FALL0) * 0.14;
   if (t <= 0) { crown.position.set(head[0] + slide, head[1], 0.02); crown.rotation.set(0, 0, a - slide * 2); return; }
-  const bounce = f > 1165 ? Math.abs(Math.sin((f - 1165) * 0.35)) * 0.16 * Math.max(0, 1 - (f - 1165) / 24) : 0;
+  const bounce = f > LAND ? Math.abs(Math.sin((f - LAND) * 0.35)) * 0.16 * Math.max(0, 1 - (f - LAND) / 24) : 0;
   crown.position.set(SL.lerp(head[0] + 0.14, 1.6, t), SL.lerp(head[1], 0.07, t * t) + bounce, SL.lerp(0.02, 1.5, t));
   crown.rotation.set((1 - t) * t * 6, t * 3, (1 - t) * a);
 }
@@ -115,67 +145,80 @@ export const actorsAt = (f, T) => {
   if (/shim_|tap_macro/.test(S.id)) return out;
   const bk = (seed) => SL.blink(f, seed);
   const hop = (f0, h = 0.14) => (f >= f0 && f < f0 + 12 ? Math.sin((f - f0) / 12 * Math.PI) * h : 0);
-  const shocked = f >= 1040;
+  const shocked = f >= st(10, 38);
+  const tl = (role, e) => SL.talk(f, role, e);
 
-  let m = { seed: 2, expr: 'smirk', blink: bk(2), look: -0.6 };
-  if (S.id === 'hero_low' && f >= 140) m = { ...m, L: 'point' };
-  if (/boast/.test(S.id)) m = { ...m, expr: f % 14 < 7 ? 'laugh' : 'grin', blink: 0, L: f < 355 ? 'point' : 'thumb' };
-  if (S.id === 'clang') m = { ...m, expr: 'shock', blink: 0 };
-  if (S.id === 'smug') m = { ...m, expr: 'grin', L: f >= 645 ? 'point' : 'hip' };
-  if (/silence/.test(S.id)) m = { ...m, expr: f < 950 ? 'neutral' : 'nervous' };
-  if (shocked) m = { ...m, expr: f < 1256 ? 'shock' : 'nervous', blink: f < 1256 ? 0 : bk(2), L: f < 1173 ? 'up' : 'cheek' };
-  const recoil = SL.walk(f, 1040, 1064, [1.55, 1.25], [1.95, 1.15]);
-  const bounceM = /boast/.test(S.id) ? Math.abs(Math.sin(f * 0.45)) * 0.05 : hop(1040, 0.22);
-  out.push(SL.actor(T, 'merchant', m, recoil.x, recoil.z, { tint, y: recoil.bob + bounceM, roll: recoil.roll, subject: S.id === 'crown_macro' }));
+  // merchant: boasts, laughs, then recoils and wails
+  let base = 'smirk', m = { seed: 2, blink: bk(2), look: -0.6 };
+  if (f >= st(2) && f < st(3)) { base = f % 14 < 7 ? 'laugh' : 'grin'; m.blink = 0; m.L = f < st(2, 64) ? 'point' : 'thumb'; }
+  if (f >= st(5) && f < st(6)) { base = 'laugh'; m.blink = 0; m.L = 'point'; }
+  if (f >= st(6) && f < st(9)) base = f < st(8, 100) ? 'smirk' : 'nervous';
+  if (shocked) { base = 'shock'; m.blink = 0; m.L = f < LAND + 6 ? 'up' : 'cheek'; }
+  if (f >= st(13)) { base = 'nervous'; m.blink = bk(2); m.L = 'cheek'; }
+  m.expr = tl('MERCHANT', base);
+  const recoil = SL.walk(f, st(10, 38), st(10, 62), [1.55, 1.25], [1.95, 1.15]);
+  const mb = f >= st(2) && f < st(3) ? Math.abs(Math.sin(f * 0.45)) * 0.05 : hop(st(10, 38), 0.22) + hop(st(12), 0.12);
+  out.push(SL.actor(T, 'merchant', m, recoil.x, recoil.z, { tint, y: recoil.bob + mb, roll: recoil.roll, subject: S.id === 'crown_macro' }));
 
-  if (S.a >= 402 && S.id !== 'crown_macro') {
+  // sculptor: walks in through the rope gap, winds up, taps, crouches, points, shoves
+  if (f >= 60) {
     let o = { seed: 1, expr: 'stern', blink: bk(1), look: 0.6, propL: 'chisel', propR: 'mallet' };
     let pos = { x: -1.3, z: 0.95, bob: 0.008 * Math.sin(f * 0.12), roll: 0 };
-    if (S.id === 'step_up') pos = SL.walk(f, 404, 462, [-2.3, 3.7], [-1.3, 0.95]);
-    if (S.id === 'sculptor_close') o = { ...o, expr: f < 485 ? 'squint' : 'stern', R: 'lift' };
-    if (S.id === 'windup') o = { ...o, expr: 'squint', R: f > 535 ? 'lift' : 'reach' };
-    if (S.id === 'clang' || S.id === 'smug') o = { ...o, expr: 'neutral' };
-    if (S.id === 'crouch' || S.id === 'point') {
-      o = { seed: 1, expr: 'lookDown', blink: bk(1), look: 0.8, crouch: SL.q(SL.smooth(SL.ramp(f, 672, 696)), 2), R: f > 712 ? 'point' : 'hang' };
+    if (f < 150) pos = SL.walk(f, 60, 150, [-5.6, 3.6], [-1.7, 1.2]);
+    else if (f < 176) pos = SL.walk(f, 150, 176, [-1.7, 1.2], [-1.3, 0.95]);
+    if (f >= st(1, 70) && f < st(2)) o = { ...o, expr: 'squint' };
+    if (f >= st(4) && f < st(6)) o = { ...o, expr: 'squint', R: f < TAP - 20 ? 'reach' : f < TAP ? 'lift' : 'reach' };
+    if (f >= st(6) && f < st(8, 110)) {
+      o = { seed: 1, expr: tl('SCULPTOR', 'lookDown'), blink: bk(1), look: 0.8, crouch: SL.q(SL.smooth(SL.ramp(f, st(6, 10), st(6, 36))) * (1 - SL.smooth(SL.ramp(f, st(8, 110), st(8, 125)))), 2), R: f > st(6, 52) ? 'point' : 'hang' };
       pos = { x: -1.3, z: 0.95, bob: 0, roll: 0 };
-    }
-    if (/silence/.test(S.id)) o = { seed: 1, expr: 'neutral', blink: bk(1), look: 0.4, R: 'hip' };
-    if (S.id === 'shove' || S.id === 'lean_low') {
-      const push = SL.smooth(SL.ramp(f, 990, 1004)) - 0.6 * SL.ramp(f, 1016, 1040);
+    } else if (f >= st(8, 110) && f < SHOVE - 10) o = { seed: 1, expr: 'neutral', blink: bk(1), look: 0.4, R: 'hip' };
+    if (f >= SHOVE - 10 && f < st(11)) {
+      const push = SL.smooth(SL.ramp(f, SHOVE - 4, SHOVE + 12)) - 0.6 * SL.ramp(f, SHOVE + 12, SHOVE + 36);
       pos = { x: -1.55 + 0.4 * push, z: 0.35, bob: 0, roll: -0.18 * push };
-      o = { seed: 1, expr: f < 1016 ? 'strain' : 'smirk', blink: 0, look: 0.9, R: f >= 986 ? 'reach' : 'hang' };
+      o = { seed: 1, expr: f < SHOVE + 14 ? 'strain' : 'smirk', blink: 0, look: 0.9, R: f >= SHOVE - 6 ? 'reach' : 'hang' };
     }
-    if (S.a >= 1082) { o = { seed: 1, expr: 'smirk', blink: bk(1), look: 0.6, R: f > 1340 ? 'thumb' : 'hip' }; pos = { x: -1.6, z: 1.0, bob: 0.01 * Math.sin(f * 0.14), roll: 0 }; }
+    if (f >= st(11)) { o = { seed: 1, expr: 'smirk', blink: bk(1), look: 0.6, R: f > EXTRA ? 'thumb' : 'hip' }; pos = { x: -1.6, z: 1.0, bob: 0.01 * Math.sin(f * 0.14), roll: 0 }; }
+    if (f >= st(7) && f < st(8)) o.expr = tl('SCULPTOR', o.expr.replace(/~\d$/, ''));
     out.push(SL.actor(T, 'sculptor', o, pos.x, pos.z, { tint, y: pos.bob, roll: pos.roll }));
   }
 
-  if (/hook_wide|crowd_|silence$|outro/.test(S.id)) {
-    // [outfit, seed, x, z, calm face, later reaction, reaction delay]
-    const crowd = [['apprentice', 3, -1.15, 3.35, 'neutral', 'laugh', 0], ['villagerA', 4, -0.1, 3.05, 'smile', 'nervous', 14], ['villagerB', 5, 0.95, 3.45, 'neutral', 'smile', 27], ['scholar', 6, 1.95, 3.1, 'smirk', 'smirk', 40]];
-    crowd.forEach(([who, seed, x, z, calm, later, delay], i) => {
-      let expr = calm, extraY = 0;
-      const o = { seed, look: i < 2 ? 0.5 : -0.5 };
-      if (S.id === 'crowd_rope' && i === 1) o.R = 'point';
-      if (S.id === 'crowd_face') { expr = f >= 270 + i * 8 ? (i % 2 ? 'grin' : 'smile') : calm; extraY = hop(270 + i * 8); }
-      if (S.id === 'silence') expr = i % 2 ? 'nervous' : 'neutral';
-      if (shocked) {
-        const t0 = 1256 + delay;
-        expr = f < t0 ? (i % 2 ? 'nervous' : 'shock') : later;
-        extraY = hop(t0) + hop(1342 + i * 4, 0.18);
-        if (f >= t0 && i === 0) o.R = 'point';
-        if (f >= t0 && i === 2) o.L = 'cheek';
-        if (f >= 1350 && i === 1) o.R = 'up';
-      }
-      o.expr = expr; o.blink = expr === 'shock' ? 0 : bk(seed);
-      if (who === 'villagerB') o.propR = 'basket';
-      const p = S.id === 'crowd_rope' ? SL.walk(f, 206 + i * 6, 244 + i * 6, [x - 1.3, z + 0.35], [x, z]) : { x, z, bob: 0.02 * Math.abs(Math.sin((f + seed * 9) * 0.09)), roll: 0.015 * Math.sin((f + seed * 20) * 0.05) };
-      out.push(SL.actor(T, who, o, p.x, p.z, { tint, y: p.bob + extraY, roll: p.roll }));
-    });
-  }
+  // crowd: staggered reactions, each blinks and bobs on its own beat
+  const crowd = [['apprentice', 3, -1.15, 3.35, 'neutral', 'laugh', 0, 'GIRL0'], ['villagerA', 4, -0.1, 3.05, 'smile', 'nervous', 14, 'GIRL'], ['villagerB', 5, 0.95, 3.45, 'neutral', 'smile', 27, 'X'], ['scholar', 6, 1.95, 3.1, 'smirk', 'smirk', 40, 'OLDMAN']];
+  crowd.forEach(([who, seed, x, z, calm, later, delay, role], i) => {
+    let expr = calm, extraY = 0;
+    const o = { seed, look: i < 2 ? 0.5 : -0.5 };
+    if (f >= st(3, -20) && f < st(4)) { expr = i % 2 ? 'smile' : 'neutral'; }
+    if (f >= st(5) && f < st(6)) { const t0 = st(5) + 4 + i * 5; expr = f >= t0 ? (i % 2 ? 'grin' : 'laugh') : calm; extraY = hop(t0, 0.1); }
+    if (f >= st(8, 100) && f < st(10)) expr = i % 2 ? 'nervous' : 'neutral';
+    if (shocked && f < st(12, 58)) { const t0 = st(10, 38) + i * 6; expr = f < t0 ? (i % 2 ? 'nervous' : 'neutral') : 'shock'; extraY = hop(t0, 0.16); if (f >= t0 && i === 0) o.R = 'point'; if (f >= t0 && i === 2) o.L = 'cheek'; }
+    if (f >= st(12, 58) && f < st(13, 60)) { const t0 = st(12, 58) + i * 7; expr = f < t0 ? 'shock' : (i % 2 ? 'laugh' : 'grin'); extraY = hop(t0, 0.14); }
+    if (f >= st(13, 60)) { const t0 = st(13, 60) + i * 5; expr = f < t0 ? calm : 'grin'; extraY = hop(t0 + 8, 0.2) + hop(EXTRA + 14 + i * 3, 0.18); if (i === 1) o.R = 'up'; }
+    if (role !== 'X' && role !== 'GIRL0') expr = SL.talk(f, role, expr);
+    o.expr = expr; o.blink = /shock|laugh/.test(expr) ? 0 : bk(seed);
+    if (who === 'villagerB') o.propR = 'basket';
+    const p = { x, z, bob: 0.02 * Math.abs(Math.sin((f + seed * 9) * 0.09)), roll: 0.015 * Math.sin((f + seed * 20) * 0.05) };
+    out.push(SL.actor(T, who, o, p.x, p.z, { tint, y: p.bob + extraY, roll: p.roll, crowd: true }));
+  });
   return out;
 };
 
-// ---------- 2D effects, locked to kicks ----------
+// ---------- sound cues (single source for CUES -> audio.py) ----------
+const shotStarts = SHOTS.filter((s) => !/macro|insert/.test(s.id) && s.a > 4).map((s) => ({ f: s.a - 2, kind: 'whoosh', gain: 0.5 }));
+export const CUES = [
+  ...shotStarts,
+  { f: TAP, kind: 'clang' }, { f: TAP, kind: 'sparks' }, { f: TAP + 12, kind: 'ring', gain: 0.3 },
+  { f: st(5, 6), kind: 'laugh', n: 7, gain: 1.1 }, { f: st(5, 6) + 30, kind: 'laugh', n: 4, gain: 0.7 },
+  { f: st(8, 118) + 4, kind: 'murmur', d: 2.6, gain: 0.8 },
+  { f: SHOVE, kind: 'pop' }, { f: SHOVE + 10, kind: 'thud' }, { f: SHOVE + 20, kind: 'rumble', d: 2.4 },
+  ...[SHOVE + 28, SHOVE + 42, SHOVE + 56].map((f) => ({ f, kind: 'creak' })),
+  { f: st(10, 40), kind: 'gasp', n: 6, gain: 1.2 },
+  ...[0, 11, 18].map((d, i) => ({ f: LAND + d, kind: 'ring', gain: [0.9, 0.45, 0.22][i] })), { f: LAND, kind: 'thud', gain: 0.5 },
+  { f: st(12, 62), kind: 'laugh', n: 6 },
+  { f: EXTRA - 4, kind: 'creak' }, { f: EXTRA + 14, kind: 'thud' }, { f: EXTRA + 14, kind: 'rumble', d: 1.2, gain: 0.7 },
+  { f: st(13, 64), kind: 'cheer', n: 7, gain: 1.0 }, { f: EXTRA + 30, kind: 'chime' },
+];
+
+// ---------- 2D effects, locked to kicks and cues ----------
 export const fxAt = (f, T) => {
   const out = [], S = shotAt(f), macro = !!FOCUS[S.id];
   const burst = (f0, len, name, pt, s, arg) => { if (f >= f0 && f < f0 + len) { const t = SL.q((f - f0) / len, 2); out.push(SL.fx(name + t + (arg || ''), (pen) => T[name] && T[name](pen, t, arg), pt, s)); } };
@@ -183,33 +226,30 @@ export const fxAt = (f, T) => {
     const k = (f * 0.006 + i / 8) % 1, col = S.light === 'golden' ? '#ffd27a' : i % 2 ? '#8fbf5a' : '#fff0b0';
     out.push(SL.fx('mote' + col, (pen) => T.fxMote && T.fxMote(pen, col), [-3.6 + k * 7.2, 3.6 - k * 2.6 + 0.2 * Math.sin(f * 0.07 + i), -1.4 + (i % 3) * 0.5], macro ? 0.04 : 0.11, { roll: f * 0.06 + i }));
   }
-  burst(580, 12, 'fxImpact', [-0.75, 0.48, 0.64], 0.3);
-  burst(607, 22, 'fxImpact', [-0.7, 0.7, 0.75], 0.6);
-  burst(610, 18, 'fxRing', [-0.6, 0.55, 0.8], 0.9);
-  burst(612, 24, 'fxEmote', [1.55, 2.45, 1.3], 0.45, '!');
-  burst(645, 20, 'fxEmote', [1.6, 2.45, 1.3], 0.4, '?');
-  burst(1004, 20, 'fxImpact', [-0.95, 1.25, 0.45], 0.4);
-  burst(1008, 30, 'fxDust', [-0.45, 0.14, 0.72], 0.5);
-  burst(1016, 16, 'fxRing', [-0.3, 0.1, 0.7], 0.9);
-  burst(1018, 34, 'fxDust', [0.5, 0.15, 0.75], 0.6);
-  for (const f0 of [1034, 1054, 1340]) burst(f0, 20, 'fxCreak', [-0.5, 0.6, 0.85], 0.7);
-  burst(1042, 30, 'fxShockMarks', [1.9, 2.15, 1.3], 0.8);
-  burst(1046, 24, 'fxEmote', [1.95, 2.55, 1.3], 0.45, '!');
-  burst(1165, 16, 'fxImpact', [1.6, 0.15, 1.55], 0.4);
-  burst(1165, 18, 'fxRing', [1.6, 0.08, 1.6], 0.6);
-  burst(1165, 40, 'fxCrack', [1.6, 0.06, 1.75], 0.45);
-  burst(1167, 34, 'fxDust', [1.6, 0.15, 1.6], 0.45);
-  burst(1346, 40, 'fxDust', [0.7, 0.3, 0.8], 1.4);
+  burst(TAP, 12, 'fxImpact', [-0.75, 0.48, 0.64], 0.32); burst(TAP, 20, 'fxSparks', [-0.75, 0.5, 0.7], 0.5); burst(TAP + 1, 24, 'fxDebris', [-0.75, 0.45, 0.7], 0.4);
+  burst(TAP + 2, 18, 'fxRing', [-0.7, 0.55, 0.8], 0.9); burst(TAP + 4, 22, 'fxDust', [-0.7, 0.3, 0.8], 0.55);
+  burst(TAP + 6, 24, 'fxEmote', [1.55, 2.45, 1.3], 0.45, '!');
+  burst(st(3) + 8, 28, 'fxEmote', [-0.1, 1.95, 3.05], 0.34, '?');
+  burst(st(5) + 4, 26, 'fxEmote', [1.6, 2.5, 1.3], 0.4, '!');
+  burst(SHOVE + 8, 16, 'fxImpact', [-0.95, 1.25, 0.45], 0.4); burst(SHOVE + 2, 30, 'fxDust', [-0.45, 0.14, 0.72], 0.5); burst(SHOVE + 12, 16, 'fxRing', [-0.3, 0.1, 0.7], 0.9);
+  burst(SHOVE + 14, 34, 'fxDust', [0.5, 0.15, 0.75], 0.6); burst(SHOVE + 3, 24, 'fxDebris', [-0.5, 0.2, 0.75], 0.45);
+  for (const d of [28, 42, 56]) burst(SHOVE + d, 20, 'fxCreak', [-0.5, 0.6, 0.85], 0.7);
+  burst(st(10, 40), 30, 'fxShockMarks', [1.9, 2.15, 1.3], 0.8); burst(st(10, 44), 24, 'fxEmote', [1.95, 2.55, 1.3], 0.45, '!');
+  burst(LAND, 16, 'fxImpact', [1.6, 0.15, 1.55], 0.4); burst(LAND, 18, 'fxRing', [1.6, 0.08, 1.6], 0.6); burst(LAND, 40, 'fxCrack', [1.6, 0.06, 1.75], 0.45);
+  burst(LAND, 22, 'fxSparks', [1.6, 0.2, 1.55], 0.5); burst(LAND + 2, 34, 'fxDust', [1.6, 0.15, 1.6], 0.45);
+  burst(EXTRA - 2, 20, 'fxCreak', [-0.5, 0.6, 0.85], 0.7); burst(EXTRA + 14, 40, 'fxDust', [0.7, 0.3, 0.8], 1.4); burst(EXTRA + 14, 22, 'fxDebris', [0.7, 0.3, 0.9], 0.7);
+  burst(st(12, 62), 24, 'fxEmote', [-0.1, 1.95, 3.05], 0.34, '!');
+  // connected close-up rigs: torso + thin black stick arms (the sculptor's apron and tunic)
+  const rig = { torso: '#f2efe6', apron: '#7a5030' };
   if (S.id === 'tap_macro') {
-    const s = 0.36, k = 0.00225 * s, pt = [-0.75, 0.48, 0.64];
-    const swing = SL.q(f < 580 ? -0.8 * (f < 574 ? SL.smooth(SL.ramp(f, 556, 574)) : 1 - SL.ramp(f, 574, 580)) : -0.5 * SL.smooth(SL.ramp(f, 583, 598)), 2);
-    out.push(SL.fx('chisel', (pen) => T.fxHandRig && T.fxHandRig(pen, 'chisel'), pt, s, { order: 6 }));
-    out.push(SL.fx('mallet' + swing, (pen) => T.fxHandRig && T.fxHandRig(pen, 'mallet', swing), [pt[0] - 142 * k, pt[1] - 203 * k, pt[2] + 0.01], s, { order: 7 }));
+    const swing = SL.q(f < TAP - 4 ? -1 + 0.0 * f - (-1) * 0 + (f < TAP - 18 ? 0 : -0) : 0, 2);
+    const sw = SL.q(f < TAP - 18 ? -0.25 * SL.smooth(SL.ramp(f, S.a, TAP - 18)) : f < TAP ? -0.25 - 0.75 * SL.smooth(SL.ramp(f, TAP - 18, TAP - 6)) + 0.75 * SL.smooth(SL.ramp(f, TAP - 6, TAP)) : -0.5 * SL.smooth(SL.ramp(f, TAP + 3, TAP + 16)), 2);
+    out.push(SL.fx('rig' + sw, (pen) => T.fxHandRig && T.fxHandRig(pen, 'chisel', sw, rig), [-0.75, 0.48, 0.64], 0.55, { order: 6 }));
   }
-  if (/shim_/.test(S.id) && f > 784) {
-    const k = SL.q(1 - SL.smooth(SL.ramp(f, 784, 802)), 2), tap = SL.q(f > 850 ? 0.012 * Math.max(0, Math.sin((f - 850) * 0.5)) : 0, 3);
-    out.push(SL.fx('finger', (pen) => T.fxHandRig && T.fxHandRig(pen, 'point'), [-0.54 - 0.25 * k - tap, 0.16 + 0.15 * k + tap, 0.62], S.id === 'shim_insert' ? 0.24 : 0.32, { order: 6 }));
+  if (/shim_/.test(S.id)) {
+    const k = SL.q(1 - SL.smooth(SL.ramp(f, S.a + 4, S.a + 26)), 2), tap = SL.q(S.id === 'shim_insert' ? 0.012 * Math.max(0, Math.sin((f - S.a) * 0.5)) : 0, 3);
+    out.push(SL.fx('point' + k + tap, (pen) => T.fxHandRig && T.fxHandRig(pen, 'point', 0, rig), [-0.54 - 0.25 * k - tap, 0.16 + 0.15 * k + tap, 0.62], S.id === 'shim_insert' ? 0.36 : 0.46, { order: 6 }));
   }
-  if ((/silence/.test(S.id) || S.id === 'shove') && f % 30 < 22) out.push(SL.fx('sweat', (pen) => T.fxDrip && T.fxDrip(pen), [1.92, 2.05 - (f % 30) * 0.012, 1.32], 0.16));
+  if ((S.id === 'silence' || S.id === 'oldman' || S.id === 'shove') && f % 30 < 22) out.push(SL.fx('sweat', (pen) => T.fxDrip && T.fxDrip(pen), [1.92, 2.05 - (f % 30) * 0.012, 1.32], 0.16));
   return out;
 };
