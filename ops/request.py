@@ -10,15 +10,22 @@ mode = req.get("mode", "render")
 if mode not in ("vo", "preview", "render"):
     raise SystemExit("::error::mode must be vo, preview or render")
 folder = pathlib.Path("example") / story
-need = ["script.txt"] if mode == "vo" else ["script.txt", "story.js", "audio.py", "voice.mp3"]
-for name in need:
-    if not (folder / name).is_file():
-        raise SystemExit(f"::error::missing {folder / name} (run mode vo first for voice.mp3)")
+if mode == "vo":
+    if not ((folder / "dialogue.txt").is_file() or (folder / "script.txt").is_file()):
+        raise SystemExit(f"::error::missing {folder}/dialogue.txt (or script.txt)")
+else:
+    for name in ["script.txt", "story.js", "audio.py", "voice.mp3"]:
+        if not (folder / name).is_file():
+            raise SystemExit(f"::error::missing {folder / name} (run mode vo first for voice.mp3)")
 total, parts, all_parts = 0, [0], True
 if mode != "vo":
-    total = int(subprocess.check_output(["node", "--input-type=module", "-e",
-        "import {pathToFileURL} from 'node:url'; const s = await import(pathToFileURL(process.argv[1])); process.stdout.write(String(s.TOTAL));",
-        str(folder / "story.js")], text=True))
+    vo = folder / "vo.json"
+    if vo.is_file():  # data-driven stories take their length from the measured voice
+        total = int(json.loads(vo.read_text())["total"])
+    else:
+        total = int(subprocess.check_output(["node", "--input-type=module", "-e",
+            "import {pathToFileURL} from 'node:url'; const s = await import(pathToFileURL(process.argv[1])); process.stdout.write(String(s.TOTAL));",
+            str(folder / "story.js")], text=True))
     count = (total + 899) // 900
     want = req.get("parts", "all")
     all_parts = want == "all"

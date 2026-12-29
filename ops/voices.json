@@ -1,0 +1,14 @@
+{
+  "narrator": "Achird",
+  "profiles": {
+    "boy": "Puck",
+    "male-young": "Fenrir",
+    "male-adult": "Charon",
+    "male-middle": "Orus",
+    "male-old": "Algenib",
+    "girl": "Leda",
+    "female-young": "Zephyr",
+    "female-adult": "Kore",
+    "female-old": "Gacrux"
+  }
+}
