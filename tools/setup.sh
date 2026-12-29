@@ -19,6 +19,7 @@ sed -i 's/anisotropy = 4/anisotropy = 16/' "$P/web/paint.js" "$P/web/main.js"
   true
 } > "$P/web/story.js"
 cp "$STORY_DIR/audio.py" "$P/audio.py"
+[ -f "$STORY_DIR/vo.json" ] && cp "$STORY_DIR/vo.json" "$P/vo.json"
 cp "$KIT"/tools/*.mjs "$KIT"/tools/*.py "$P/" 2>/dev/null || true
 # sound cues declared by the story (export const CUES = [{ f, kind, ... }]) -> cues.json for audio.py
 cp "$P/web/story.js" "$P/web/_cues.mjs"
