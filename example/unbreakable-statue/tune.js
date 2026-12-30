@@ -10,6 +10,7 @@ CAMS.merchant_boast = SL.orbit({ c: [1.7, 1.4, 1.2], r: [2.9, 2.4], a: [55, 115]
 CAMS.crown_track = SL.glide({ from: [3.8, 1.5, 5.8], to: [3.2, 1.0, 4.0], l0: [1.8, 1.2, 1.3], l1: [1.7, 0.75, 1.5], fov: [48, 44], roll: [-2, 2], bow: 0.4 });
 // low look-up shot: starts far right of the crowd so no actor fills the lens
 CAMS.lean_low = SL.push({ from: [5.0, 0.35, 5.2], to: [4.4, 0.3, 4.4], l0: [0.7, 2.1, 0.2], fov: [46, 40], roll: [4, 8] });
-// merchant close-ups shoot from behind the crowd (z >= 4.6), so no villager card ever sits next to the lens
-CAMS.merchant_close = SL.push({ from: [1.0, 1.35, 5.4], to: [1.4, 1.4, 4.7], l0: [1.75, 1.3, 1.2], fov: [34, 29], roll: [-4, -5] });
-CAMS.merchant_shock = SL.push({ from: [1.2, 1.5, 5.4], to: [1.5, 1.5, 4.6], l0: [1.9, 1.3, 1.15], fov: [37, 31], roll: [-3, 3] });
+// merchant close-ups shoot from behind the crowd through the gap between villagerB and the scholar (x 1.3-1.6 at z 3.3),
+// so no villager card sits next to the lens or between the lens and the merchant
+CAMS.merchant_close = SL.push({ from: [0.95, 1.35, 5.4], to: [1.2, 1.4, 4.7], l0: [1.75, 1.3, 1.2], fov: [34, 29], roll: [-4, -5] });
+CAMS.merchant_shock = SL.push({ from: [1.1, 1.5, 5.4], to: [1.15, 1.5, 4.6], l0: [1.85, 1.3, 1.15], fov: [37, 31], roll: [-3, 3] });
