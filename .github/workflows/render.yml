@@ -73,11 +73,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           pip install numpy pillow
+      # local Kokoro TTS: vo job only (render shards never install it); model files are cached so reruns stay fast and free
+      - name: Cache Kokoro model files
+        if: steps.request.outputs.mode == 'vo'
+        uses: actions/cache@v4
+        with:
+          path: kokoro_models
+          key: kokoro-model-files-v1.0
+      - name: Install kokoro-onnx
+        if: steps.request.outputs.mode == 'vo'
+        run: pip install soundfile kokoro-onnx
       - name: Voiceover (mode vo only, committed to repo)
         if: steps.request.outputs.mode == 'vo'
         env:
           STORY: ${{ steps.request.outputs.story }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: bash ops/vo.sh
       - name: Set up project and gates
         if: steps.request.outputs.mode != 'vo'
