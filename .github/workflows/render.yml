@@ -83,10 +83,12 @@ jobs:
       - name: Install kokoro-onnx
         if: steps.request.outputs.mode == 'vo'
         run: pip install soundfile kokoro-onnx
+      # narrator = Kokoro am_fenrir (always). Characters = Gemini acting when GEMINI_API_KEY exists, else Kokoro prosody. Only a handful of short calls.
       - name: Voiceover (mode vo only, committed to repo)
         if: steps.request.outputs.mode == 'vo'
         env:
           STORY: ${{ steps.request.outputs.story }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: bash ops/vo.sh
       - name: Set up project and gates
         if: steps.request.outputs.mode != 'vo'
@@ -96,6 +98,7 @@ jobs:
           bash tools/setup.sh build "$STORY"
           cp "example/$STORY/voice.mp3" "example/$STORY/script.txt" build/
           node tools/preflight_story.mjs build/web/story.js --strict-physics
+          node tools/polish_gates.mjs build/web/story.js
           node tools/gates.mjs build/web "example/$STORY/voice.mp3"
       - name: Timing, audio, mix
         if: steps.request.outputs.mode != 'vo'
