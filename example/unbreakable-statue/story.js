@@ -1,9 +1,11 @@
-// "The Unbreakable Statue" v6: every beat is timed from the measured multi-voice VO (SL.start / SL.line), so
+// "The Unbreakable Statue" v7: every beat is timed from the measured multi-voice VO (SL.start / SL.line), so
 // re-recording the dialogue re-times the whole film. Uses SL (storylib + camrig + votalk).
+// Casting: NARRATOR (locked narrator voice, never drives a mouth), MERCHANT (deep male), SCULPTOR (adult male, says BOTH
+// sculptor lines) and VILLAGER (young male, the straw-hat villager asking "is he really gonna hit it?").
 export const FPS = 30;
 export const TOTAL = SL.total || 1562;
 export const LINES = SL.VO.lines;
-export const SPEAKERS = { MERCHANT: 'merchant', SCULPTOR: 'sculptor', GIRL: 'villagerA', OLDMAN: 'scholar' };
+export const SPEAKERS = { MERCHANT: 'merchant', SCULPTOR: 'sculptor', VILLAGER: 'villagerA' };
 export const ASSETS = [
   'statue', 'crown', 'shim', 'sill', 'stall', 'tree_far', 'arch_far',
   ...[-9, -6, -3, 0, 3, 6, 9].map((x) => ({ name: 'arch', at: [x, 0, -7], lod: { name: 'arch_far', dist: 30 } })),
@@ -28,23 +30,28 @@ const cams = {
   sculptor_face: SL.push({ from: [-2.6, 1.6, 3.9], to: [-1.9, 1.5, 2.6], l0: [-1.3, 1.5, 0.95], fov: [38, 26], roll: [3, -2] }),
   merchant_boast: SL.orbit({ c: [1.7, 1.4, 1.2], r: [3.4, 2.6], a: [-35, 25], h: [1.6, 1.4], look: [1.7, 1.5, 1.2], fov: [34, 30] }),
   merchant_close: SL.push({ from: [1.0, 1.35, 4.2], to: [1.3, 1.4, 3.2], l0: [1.7, 1.5, 1.2], fov: [30, 22], roll: [-4, -5] }),
-  girl: SL.flythrough({ pts: [[-3.8, 0.5, 6.5], [-2.2, 0.45, 5.0], [-0.4, 0.6, 4.6]], l0: [0.2, 1.2, 3.2], l1: [-0.1, 1.5, 3.05], fov: [44, 36], roll: [-2, 3] }),
+  // villager (straw hat, adult man) asks the question: the flythrough ends 2.8 m from him so his whole body stays inside the frame
+  villager: SL.flythrough({ pts: [[-3.8, 0.5, 6.5], [-2.4, 0.55, 6.0], [-1.0, 0.8, 5.6]], l0: [0.2, 1.2, 3.2], l1: [-0.1, 1.5, 3.05], fov: [44, 38], roll: [-2, 3] }),
   windup: SL.glide({ from: [-4.2, 1.6, 5.2], to: [-2.5, 1.2, 3.4], l0: [-1.3, 1.2, 1.0], l1: [-0.95, 1.0, 0.75], fov: [38, 30], bow: 0.6 }),
-  tap_macro: { p0: [-2.1, 1.0, 2.8], p1: [-1.65, 0.82, 2.2], l0: [-0.86, 0.5, 0.58], fov: [34, 28], roll: [-3, -5] },
+  // macro inserts keep the REAL sculptor in frame (head, bandana, apron, tools) beside the prop: his black stick arm reaches it
+  tap_macro: { p0: [-1.5, 1.15, 4.4], p1: [-1.2, 1.0, 3.8], l0: [-1.15, 1.0, 0.75], fov: [36, 32], roll: [-3, -5] },
   crowd_laugh: SL.glide({ from: [-3.5, 1.3, 6.8], to: [1.0, 1.4, 6.6], l0: [0.0, 1.3, 2.2], l1: [1.0, 1.3, 2.2], fov: [46, 44], roll: [2, -2], bow: 0.5 }),
   merchant_smug: SL.push({ from: [3.6, 1.1, 4.2], to: [2.9, 1.4, 3.5], l0: [1.7, 1.5, 1.2], fov: [32, 26], roll: [-3, -5] }),
   crouch: SL.orbit({ c: [-1.3, 0.7, 0.95], r: [3.4, 2.8], a: [-70, -25], h: [0.5, 0.7], look: [-1.2, 0.75, 0.8], fov: [40, 34] }),
   point: SL.push({ from: [-2.6, 0.9, 4.4], to: [-2.2, 0.8, 3.7], l0: [-0.85, 0.66, 0.7], fov: [45, 40], roll: [-4, -6] }),
   look_closer: SL.crane({ low: [-2.8, 0.7, 3.0], high: [-2.3, 1.5, 3.4], l0: [-1.3, 1.0, 0.95], fov: [36, 28], roll: [4, 2], swing: 0.5 }),
-  shim_macro: { p0: [-1.6, 0.9, 3.2], p1: [-1.2, 0.55, 2.4], l0: [-0.55, 0.28, 0.45], fov: [30, 24], roll: [1, 3] },
-  shim_insert: { p0: [-0.95, 0.45, 2.4], p1: [-0.75, 0.35, 2.0], l0: [-0.55, 0.16, 0.48], fov: [32, 27], roll: [4, 6] },
+  shim_macro: { p0: [-0.8, 1.3, 5.6], p1: [-0.95, 1.1, 5.0], l0: [-0.98, 0.65, 0.6], fov: [32, 30], roll: [1, 3] },
+  shim_insert: { p0: [-1.5, 0.85, 4.8], p1: [-0.95, 0.75, 4.0], l0: [-0.9, 0.7, 0.4], fov: [32, 28], roll: [4, 6] },
   silence: SL.glide({ from: [-4.6, 2.6, 8.8], to: [-2.0, 2.5, 8.0], l0: [-0.3, 1.7, 1.6], l1: [0.2, 1.6, 1.8], fov: [40, 38], bow: 0.6 }),
-  oldman: SL.push({ from: [3.8, 1.5, 6.2], to: [2.9, 1.55, 5.1], l0: [1.95, 1.4, 3.1], fov: [34, 24], roll: [-2, -4] }),
+  // the sculptor says "The foundation... it's fake." in his own voice: the camera pushes onto HIM, not the crowd
+  sculptor_reveal: SL.push({ from: [-3.4, 1.5, 4.9], to: [-2.5, 1.5, 3.7], l0: [-1.3, 1.45, 0.95], fov: [36, 28], roll: [-2, -4] }),
   shove: SL.glide({ from: [-4.8, 1.8, 5.6], to: [-2.9, 1.5, 3.9], l0: [-0.8, 1.3, 0.4], fov: [40, 34], roll: [0, -4], bow: 0.7 }),
-  gasp_crowd: SL.push({ from: [3.8, 1.4, 7.4], to: [2.6, 1.5, 6.0], l0: [1.0, 1.4, 3.0], fov: [42, 34], roll: [4, 0] }),
+  // pulled back and re-centred on the villagers so no reacting face is cut by the left border
+  gasp_crowd: SL.push({ from: [3.0, 1.5, 7.6], to: [2.2, 1.55, 6.8], l0: [0.4, 1.4, 3.0], fov: [44, 40], roll: [4, 0] }),
   lean_low: SL.push({ from: [3.6, 0.35, 4.8], to: [2.8, 0.3, 3.9], l0: [0.7, 2.1, 0.2], fov: [46, 40], roll: [4, 8] }),
   crown_fall: SL.crane({ low: [0.2, 2.2, 7.6], high: [1.6, 1.0, 5.2], l0: [0.8, 2.6, 0.2], l1: [1.6, 1.2, 1.4], fov: [42, 38], roll: [2, -2], swing: 0.8 }),
-  crown_track: SL.glide({ from: [2.4, 1.2, 4.8], to: [1.2, 0.55, 3.2], l0: [1.6, 1.0, 1.4], l1: [1.6, 0.4, 1.5], fov: [46, 38], roll: [-2, 2], bow: 0.5 }),
+  // keeps crown AND merchant in frame (he stands right of the crown, head high): higher look target, wider lens
+  crown_track: SL.glide({ from: [3.2, 1.5, 5.8], to: [2.3, 1.0, 4.2], l0: [1.8, 1.2, 1.3], l1: [1.7, 0.75, 1.5], fov: [48, 44], roll: [-2, 2], bow: 0.5 }),
   crown_macro: { p0: [0.0, 1.35, 2.2], p1: [0.3, 1.15, 2.16], l0: [1.8, 0.62, 1.3], fov: [63, 58], roll: [-1.5, -4] },
   merchant_shock: SL.push({ from: [1.0, 1.5, 4.0], to: [1.5, 1.55, 2.9], l0: [1.9, 1.55, 1.15], fov: [36, 22], roll: [-3, 3] }),
   crowd_laugh2: SL.glide({ from: [-2.5, 1.5, 7.0], to: [1.5, 1.6, 6.4], l0: [0.2, 1.3, 2.2], l1: [1.0, 1.3, 2.2], fov: [46, 44], roll: [2, -2], bow: 0.5 }),
@@ -55,10 +62,10 @@ const cams = {
 // [id, first frame, light]
 const rows = [
   ['hook_push', 0, 'day'], ['hook_crane', st(0, 44), 'day'], ['sculptor_enter', st(1), 'day'], ['sculptor_face', st(1, 70), 'day'],
-  ['merchant_boast', st(2), 'day'], ['merchant_close', st(2, 64), 'day'], ['girl', st(3), 'day'], ['windup', st(4), 'day'],
+  ['merchant_boast', st(2), 'day'], ['merchant_close', st(2, 64), 'day'], ['villager', st(3), 'day'], ['windup', st(4), 'day'],
   ['tap_macro', TAP - 36, 'day'], ['crowd_laugh', st(5), 'day'], ['merchant_smug', st(5, 44), 'day'],
   ['crouch', st(6), 'golden'], ['point', st(6, 48), 'golden'], ['look_closer', st(7), 'golden'], ['shim_macro', st(8), 'golden'],
-  ['shim_insert', st(8, 66), 'golden'], ['silence', st(8, 118), 'golden'], ['oldman', st(9, -4), 'golden'], ['shove', st(10, -4), 'golden'],
+  ['shim_insert', st(8, 66), 'golden'], ['silence', st(8, 118), 'golden'], ['sculptor_reveal', st(9, -4), 'golden'], ['shove', st(10, -4), 'golden'],
   ['gasp_crowd', st(10, 38), 'golden'], ['lean_low', st(10, 76), 'golden'], ['crown_fall', st(11), 'golden'], ['crown_track', st(11, 52), 'golden'],
   ['crown_macro', LAND - 16, 'day'], ['merchant_shock', st(12), 'day'], ['crowd_laugh2', st(12, 58), 'day'], ['outro_face', st(13), 'day'],
   ['outro_glide', st(13, 60), 'day'], ['outro', st(13, 114), 'day'],
@@ -85,7 +92,8 @@ export const camAt = (f) => {
   return c;
 };
 export const FOCUS = { tap_macro: [-0.75, 0.48, 0.56], shim_macro: [-0.45, 0.18, 0.45], shim_insert: [-0.45, 0.13, 0.55], crown_macro: [1.62, 0.18, 1.45] };
-export const PREVIEW = [30, 70, 130, 200, 270, 340, 400, 460, 515, TAP + 1, 565, 600, 650, 690, 740, 790, 850, 905, 960, 1020, 1060, 1100, 1140, 1200, LAND + 2, LAND + 24, 1300, 1355, 1420, 1470, 1530];
+// contact-sheet frames come from the shot list (the middle of every shot) so they stay valid when the voice re-times the film
+export const PREVIEW = [...new Set([...SHOTS.map((s) => Math.round((s.a + s.b) / 2)), TAP + 1, LAND + 2, LAND + 24])].sort((a, b) => a - b);
 // short range stays sharp (little near blur); only the target plane is in focus
 export const dofAt = (f) => {
   const S = shotAt(f), C = camAt(f), t = FOCUS[S.id] || CAMS[S.id].l1 || CAMS[S.id].l0;
@@ -142,23 +150,26 @@ export function updateScene(f, W) {
 
 export const actorsAt = (f, T) => {
   const S = shotAt(f), tint = S.light === 'golden' ? '#ffe6cc' : '#ffffff', out = [];
-  if (/shim_|tap_macro/.test(S.id)) return out;
+  // macro inserts show ONLY the real sculptor rig (no detached limb cards); the merchant and crowd stay out of them
+  const macro = /shim_|tap_macro/.test(S.id);
   const bk = (seed) => SL.blink(f, seed);
   const hop = (f0, h = 0.14) => (f >= f0 && f < f0 + 12 ? Math.sin((f - f0) / 12 * Math.PI) * h : 0);
   const shocked = f >= st(10, 38);
   const tl = (role, e) => SL.talk(f, role, e);
 
   // merchant: boasts, laughs, then recoils and wails
-  let base = 'smirk', m = { seed: 2, blink: bk(2), look: -0.6 };
-  if (f >= st(2) && f < st(3)) { base = f % 14 < 7 ? 'laugh' : 'grin'; m.blink = 0; m.L = f < st(2, 64) ? 'point' : 'thumb'; }
-  if (f >= st(5) && f < st(6)) { base = 'laugh'; m.blink = 0; m.L = 'point'; }
-  if (f >= st(6) && f < st(9)) base = f < st(8, 100) ? 'smirk' : 'nervous';
-  if (shocked) { base = 'shock'; m.blink = 0; m.L = f < LAND + 6 ? 'up' : 'cheek'; }
-  if (f >= st(13)) { base = 'nervous'; m.blink = bk(2); m.L = 'cheek'; }
-  m.expr = tl('MERCHANT', base);
-  const recoil = SL.walk(f, st(10, 38), st(10, 62), [1.55, 1.25], [1.95, 1.15]);
-  const mb = f >= st(2) && f < st(3) ? Math.abs(Math.sin(f * 0.45)) * 0.05 : hop(st(10, 38), 0.22) + hop(st(12), 0.12);
-  out.push(SL.actor(T, 'merchant', m, recoil.x, recoil.z, { tint, y: recoil.bob + mb, roll: recoil.roll, subject: S.id === 'crown_macro' }));
+  if (!macro) {
+    let base = 'smirk', m = { seed: 2, blink: bk(2), look: -0.6 };
+    if (f >= st(2) && f < st(3)) { base = f % 14 < 7 ? 'laugh' : 'grin'; m.blink = 0; m.L = f < st(2, 64) ? 'point' : 'thumb'; }
+    if (f >= st(5) && f < st(6)) { base = 'laugh'; m.blink = 0; m.L = 'point'; }
+    if (f >= st(6) && f < st(9)) base = f < st(8, 100) ? 'smirk' : 'nervous';
+    if (shocked) { base = 'shock'; m.blink = 0; m.L = f < LAND + 6 ? 'up' : 'cheek'; }
+    if (f >= st(13)) { base = 'nervous'; m.blink = bk(2); m.L = 'cheek'; }
+    m.expr = tl('MERCHANT', base);
+    const recoil = SL.walk(f, st(10, 38), st(10, 62), [1.55, 1.25], [1.95, 1.15]);
+    const mb = f >= st(2) && f < st(3) ? Math.abs(Math.sin(f * 0.45)) * 0.05 : hop(st(10, 38), 0.22) + hop(st(12), 0.12);
+    out.push(SL.actor(T, 'merchant', m, recoil.x, recoil.z, { tint, y: recoil.bob + mb, roll: recoil.roll, subject: S.id === 'crown_macro' }));
+  }
 
   // sculptor: walks in through the rope gap, winds up, taps, crouches, points, shoves
   if (f >= 60) {
@@ -178,13 +189,17 @@ export const actorsAt = (f, T) => {
       o = { seed: 1, expr: f < SHOVE + 14 ? 'strain' : 'smirk', blink: 0, look: 0.9, R: f >= SHOVE - 6 ? 'reach' : 'hang' };
     }
     if (f >= st(11)) { o = { seed: 1, expr: 'smirk', blink: bk(1), look: 0.6, R: f > EXTRA ? 'thumb' : 'hip' }; pos = { x: -1.6, z: 1.0, bob: 0.01 * Math.sin(f * 0.14), roll: 0 }; }
-    if (f >= st(7) && f < st(8)) o.expr = tl('SCULPTOR', o.expr.replace(/~\d$/, ''));
-    out.push(SL.actor(T, 'sculptor', o, pos.x, pos.z, { tint, y: pos.bob, roll: pos.roll }));
+    // the sculptor speaks lines 7 and 9, always in his own locked voice
+    if ((f >= st(7) && f < st(8)) || (f >= st(9) && f < st(10))) o.expr = tl('SCULPTOR', o.expr.replace(/~\d$/, ''));
+    // shim insert: stands just behind the shim (his body still visible, stick arm pointing at it) so the 9:16 frame holds both
+    const behindShim = S.id === 'shim_insert';
+    if (behindShim) pos = { ...pos, x: -1.05, z: 0.35 };
+    out.push(SL.actor(T, 'sculptor', o, pos.x, pos.z, { tint, y: pos.bob, roll: pos.roll, allowOverlap: behindShim }));
   }
 
-  // crowd: staggered reactions, each blinks and bobs on its own beat
-  const crowd = [['apprentice', 3, -1.15, 3.35, 'neutral', 'laugh', 0, 'GIRL0'], ['villagerA', 4, -0.1, 3.05, 'smile', 'nervous', 14, 'GIRL'], ['villagerB', 5, 0.95, 3.45, 'neutral', 'smile', 27, 'X'], ['scholar', 6, 1.95, 3.1, 'smirk', 'smirk', 40, 'OLDMAN']];
-  crowd.forEach(([who, seed, x, z, calm, later, delay, role], i) => {
+  // crowd: staggered reactions, each blinks and bobs on its own beat. Only VILLAGER (villagerA) ever speaks.
+  const crowd = [['apprentice', 3, -1.15, 3.35, 'neutral', 'laugh', 0, 'X'], ['villagerA', 4, -0.1, 3.05, 'smile', 'nervous', 14, 'VILLAGER'], ['villagerB', 5, 0.95, 3.45, 'neutral', 'smile', 27, 'X'], ['scholar', 6, 1.95, 3.1, 'smirk', 'smirk', 40, 'X']];
+  if (!macro) crowd.forEach(([who, seed, x, z, calm, later, delay, role], i) => {
     let expr = calm, extraY = 0;
     const o = { seed, look: i < 2 ? 0.5 : -0.5 };
     if (f >= st(3, -20) && f < st(4)) { expr = i % 2 ? 'smile' : 'neutral'; }
@@ -193,7 +208,7 @@ export const actorsAt = (f, T) => {
     if (shocked && f < st(12, 58)) { const t0 = st(10, 38) + i * 6; expr = f < t0 ? (i % 2 ? 'nervous' : 'neutral') : 'shock'; extraY = hop(t0, 0.16); if (f >= t0 && i === 0) o.R = 'point'; if (f >= t0 && i === 2) o.L = 'cheek'; }
     if (f >= st(12, 58) && f < st(13, 60)) { const t0 = st(12, 58) + i * 7; expr = f < t0 ? 'shock' : (i % 2 ? 'laugh' : 'grin'); extraY = hop(t0, 0.14); }
     if (f >= st(13, 60)) { const t0 = st(13, 60) + i * 5; expr = f < t0 ? calm : 'grin'; extraY = hop(t0 + 8, 0.2) + hop(EXTRA + 14 + i * 3, 0.18); if (i === 1) o.R = 'up'; }
-    if (role !== 'X' && role !== 'GIRL0') expr = SL.talk(f, role, expr);
+    if (role !== 'X') expr = SL.talk(f, role, expr);
     o.expr = expr; o.blink = /shock|laugh/.test(expr) ? 0 : bk(seed);
     if (who === 'villagerB') o.propR = 'basket';
     const p = { x, z, bob: 0.02 * Math.abs(Math.sin((f + seed * 9) * 0.09)), roll: 0.015 * Math.sin((f + seed * 20) * 0.05) };
@@ -203,6 +218,8 @@ export const actorsAt = (f, T) => {
 };
 
 // ---------- sound cues (single source for CUES -> audio.py) ----------
+// every crowd cue lands on a cut to the crowd: laugh st(5)=crowd_laugh, murmur st(8,118)=silence, gasp st(10,38)=gasp_crowd,
+// laugh st(12,58)=crowd_laugh2, cheer st(13,60)=outro_glide
 const shotStarts = SHOTS.filter((s) => !/macro|insert/.test(s.id) && s.a > 4).map((s) => ({ f: s.a - 2, kind: 'whoosh', gain: 0.5 }));
 export const CUES = [
   ...shotStarts,
@@ -239,17 +256,8 @@ export const fxAt = (f, T) => {
   burst(LAND, 22, 'fxSparks', [1.6, 0.2, 1.55], 0.5); burst(LAND + 2, 34, 'fxDust', [1.6, 0.15, 1.6], 0.45);
   burst(EXTRA - 2, 20, 'fxCreak', [-0.5, 0.6, 0.85], 0.7); burst(EXTRA + 14, 40, 'fxDust', [0.7, 0.3, 0.8], 1.4); burst(EXTRA + 14, 22, 'fxDebris', [0.7, 0.3, 0.9], 0.7);
   burst(st(12, 62), 24, 'fxEmote', [-0.1, 1.95, 3.05], 0.34, '!');
-  // connected close-up rigs: torso + thin black stick arms (the sculptor's apron and tunic)
-  const rig = { torso: '#f2efe6', apron: '#7a5030' };
-  if (S.id === 'tap_macro') {
-    const swing = SL.q(f < TAP - 4 ? -1 + 0.0 * f - (-1) * 0 + (f < TAP - 18 ? 0 : -0) : 0, 2);
-    const sw = SL.q(f < TAP - 18 ? -0.25 * SL.smooth(SL.ramp(f, S.a, TAP - 18)) : f < TAP ? -0.25 - 0.75 * SL.smooth(SL.ramp(f, TAP - 18, TAP - 6)) + 0.75 * SL.smooth(SL.ramp(f, TAP - 6, TAP)) : -0.5 * SL.smooth(SL.ramp(f, TAP + 3, TAP + 16)), 2);
-    out.push(SL.fx('rig' + sw, (pen) => T.fxHandRig && T.fxHandRig(pen, 'chisel', sw, rig), [-0.75, 0.48, 0.64], 0.55, { order: 6 }));
-  }
-  if (/shim_/.test(S.id)) {
-    const k = SL.q(1 - SL.smooth(SL.ramp(f, S.a + 4, S.a + 26)), 2), tap = SL.q(S.id === 'shim_insert' ? 0.012 * Math.max(0, Math.sin((f - S.a) * 0.5)) : 0, 3);
-    out.push(SL.fx('point' + k + tap, (pen) => T.fxHandRig && T.fxHandRig(pen, 'point', 0, rig), [-0.54 - 0.25 * k - tap, 0.16 + 0.15 * k + tap, 0.62], S.id === 'shim_insert' ? 0.36 : 0.46, { order: 6 }));
-  }
-  if ((S.id === 'silence' || S.id === 'oldman' || S.id === 'shove') && f % 30 < 22) out.push(SL.fx('sweat', (pen) => T.fxDrip && T.fxDrip(pen), [1.92, 2.05 - (f % 30) * 0.012, 1.32], 0.16));
+  // macro inserts no longer draw a detached torso/limb card: the real sculptor rig (see actorsAt) holds the tools, and its
+  // thin black stick arm reaches the prop, so the arm is always connected to a body
+  if ((S.id === 'silence' || S.id === 'sculptor_reveal' || S.id === 'shove') && f % 30 < 22) out.push(SL.fx('sweat', (pen) => T.fxDrip && T.fxDrip(pen), [1.92, 2.05 - (f % 30) * 0.012, 1.32], 0.16));
   return out;
 };
