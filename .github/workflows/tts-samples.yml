@@ -1,8 +1,8 @@
 name: tts-samples
 
-# Renders candidate narrator voices + demo lines for the cast with LOCAL Kokoro (free, no API key) and uploads the
-# mp3s to release `tts-samples`. Trigger: commit render/tts_samples.json
-#   {"narrators": [...ids], "narrator_line": "...", "demos": [{"label": "...", "voice": "...", "line": "..."}]}
+# Renders voice samples with LOCAL Kokoro (free) and, when the GEMINI_API_KEY secret exists, Gemini TTS for the acted character lines,
+# then uploads the mp3s to release `tts-samples`. Trigger: commit render/tts_samples.json
+#   {"narrators": [...], "narrator_line": "...", "demos": [...], "acting": [{"label", "profile", "emotion", "line"}]}
 
 on:
   workflow_dispatch:
@@ -37,10 +37,12 @@ jobs:
           sudo apt-get install -y ffmpeg
           pip install numpy soundfile kokoro-onnx
       - name: Generate samples
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 ops/tts_samples.py render/tts_samples.json out
-      - name: Upload to release
+      - name: Upload to release (replaces the previous sample set)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for old in $(gh release view tts-samples --json assets -q '.assets[].name' 2>/dev/null | grep -v -E '^(narrator|demo)_' || true); do gh release delete-asset tts-samples "$old" -y || true; done
-          gh release upload tts-samples out/*.mp3 --clobber || gh release create tts-samples out/*.mp3 --prerelease --title "TTS voice samples" --notes "Kokoro narrator candidates and cast demos"
+          for old in $(gh release view tts-samples --json assets -q '.assets[].name' 2>/dev/null || true); do gh release delete-asset tts-samples "$old" -y || true; done
+          gh release upload tts-samples out/*.mp3 --clobber || gh release create tts-samples out/*.mp3 --prerelease --title "TTS voice samples" --notes "Narrator candidates, cast demos and acted character lines"
