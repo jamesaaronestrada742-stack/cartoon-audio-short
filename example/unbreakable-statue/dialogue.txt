@@ -1,15 +1,16 @@
-# [ROLE] text. Untagged lines are the narrator (one locked voice from ops/voices.json). Roles map to voices in cast.json.
+# [ROLE] text  or  [ROLE][emotion] text. Untagged lines are the narrator (always Kokoro am_fenrir, neutral). Roles map to voices in cast.json.
+# Emotions (ops/voices.json): neutral panicked smug curious deadpan dramatic whisper excited angry sad nervous shocked proud cheerful
 [NARRATOR] Twenty years. Nobody could break this statue.
 [NARRATOR] Then one tired sculptor walked up, and tapped it. Once.
-[MERCHANT] Go ahead, try! It's unbreakable! Not even a hammer can crack it!
-[VILLAGER] Hey... is he really gonna hit it?
+[MERCHANT][smug] Go ahead, try! It's unbreakable! Not even a hammer can crack it!
+[VILLAGER][curious] Hey... is he really gonna hit it?
 [NARRATOR] He didn't swing hard. He tapped the front corner. Once.
-[MERCHANT] Ha! Told you! Nothing breaks it!
+[MERCHANT][smug] Ha! Told you! Nothing breaks it!
 [NARRATOR] But the sculptor crouched low, and pointed under the base.
-[SCULPTOR] There. Look closer.
+[SCULPTOR][deadpan] There. Look closer.
 [NARRATOR] A single rotting wooden shim. The whole courtyard went dead silent.
-[SCULPTOR] The foundation... it's fake.
+[SCULPTOR][dramatic] The foundation... it's fake.
 [NARRATOR] One gentle shove, and the giant began to lean.
 [NARRATOR] Its golden crown slipped loose, and tumbled down, right beside the merchant's sandals.
-[MERCHANT] My statue! My beautiful statue!
+[MERCHANT][panicked] My statue! My beautiful statue!
 [NARRATOR] Because even stone falls, when its foundation is fake.
