@@ -1,6 +1,6 @@
 {
   "engine": "kokoro-onnx",
-  "narrator": { "voice": "am_michael", "speed": 1.0, "note": "provisional: replace with the pick from the tts-samples release before running vo" },
+  "narrator": { "voice": "am_fenrir", "speed": 1.0, "note": "locked: permanent narrator for every story" },
   "profiles": {
     "boy": { "voice": "am_eric", "speed": 1.15 },
     "male-young": { "voice": "am_liam", "speed": 1.0 },
