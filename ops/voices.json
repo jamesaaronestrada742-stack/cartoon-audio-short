@@ -1,14 +1,16 @@
 {
-  "narrator": "Achird",
+  "engine": "kokoro-onnx",
+  "narrator": { "voice": "am_michael", "speed": 1.0, "note": "provisional: replace with the pick from the tts-samples release before running vo" },
   "profiles": {
-    "boy": "Puck",
-    "male-young": "Fenrir",
-    "male-adult": "Charon",
-    "male-middle": "Orus",
-    "male-old": "Algenib",
-    "girl": "Leda",
-    "female-young": "Zephyr",
-    "female-adult": "Kore",
-    "female-old": "Gacrux"
+    "boy": { "voice": "am_eric", "speed": 1.15 },
+    "male-young": { "voice": "am_liam", "speed": 1.0 },
+    "male-adult": { "voice": "am_adam", "speed": 1.0 },
+    "male-middle": { "voice": "am_echo", "speed": 0.97 },
+    "male-deep": { "voice": "am_onyx", "speed": 0.95 },
+    "male-old": { "voice": "am_santa", "speed": 0.88 },
+    "girl": { "voice": "af_sky", "speed": 1.12 },
+    "female-young": { "voice": "af_nova", "speed": 1.05 },
+    "female-adult": { "voice": "af_bella", "speed": 1.0 },
+    "female-old": { "voice": "af_nicole", "speed": 0.88 }
   }
 }

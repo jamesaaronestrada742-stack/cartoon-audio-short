@@ -1,0 +1,9 @@
+{
+  "narrators": ["am_puck", "am_fenrir", "am_michael"],
+  "narrator_line": "Twenty years. Nobody could break this statue. Then one tired sculptor walked up, and tapped it. Once.",
+  "demos": [
+    { "label": "deep-male", "voice": "am_onyx", "line": "Go ahead, try! It's unbreakable! Not even a hammer can crack it!" },
+    { "label": "adult-male", "voice": "am_adam", "line": "There. Look closer. The foundation... it's fake." },
+    { "label": "young-male", "voice": "am_liam", "line": "Hey... is he really gonna hit it?" }
+  ]
+}
