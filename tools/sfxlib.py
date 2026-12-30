@@ -1,5 +1,15 @@
-"""Reusable SFX generators (all synthesized, 48 kHz mono). audio.py imports this and calls apply_cues().
-cues.json (written by tools/setup.sh from the story's CUES export): [{"f": frame, "kind": "laugh", "gain": 1, ...kwargs}]"""
+"""Reusable SFX (48 kHz mono). audio.py imports this and calls apply_cues().
+cues.json (written by tools/setup.sh from the story's CUES export): [{"f": frame, "kind": "laugh", "gain": 1, ...kwargs}]
+
+Every cue kind first looks for a real CC0 / public-domain recording in assets/sfx/ (see assets/CREDITS.md for each file's source and
+license), and only falls back to the synthesized version below when no file for that kind exists:
+  clang -> metal_clang*     creak -> wood_creak*      rumble -> stone_rumble*   thud -> stone_shift*
+  ring  -> crown_clink*     chime -> ending_chime*    laugh -> crowd_laugh*     gasp -> crowd_gasp*
+  murmur -> crowd_murmur*   cheer -> crowd_cheer*
+(*.wav|ogg|mp3|flac; several files with the same prefix are used as variants, cycling per cue). Music beds are looked up the same
+way in assets/music/ via place_loop()."""
+import pathlib
+import subprocess
 import numpy as np
 
 SR = 48000
@@ -128,6 +138,69 @@ def cheer(n=7, d=1.8, amp=1.0):
 KINDS = {k: v for k, v in globals().items() if k in ("clang", "creak", "thud", "rumble", "pop", "whoosh", "sparks", "ring", "chime", "laugh", "gasp", "murmur", "cheer")}
 CROWD_KINDS = ("laugh", "gasp", "murmur", "cheer")
 
+# ---------- real CC0 / public-domain recordings (assets/sfx, assets/music) ----------
+SAMPLE_FILES = {"clang": "metal_clang", "creak": "wood_creak", "rumble": "stone_rumble", "thud": "stone_shift", "ring": "crown_clink",
+                "chime": "ending_chime", "laugh": "crowd_laugh", "gasp": "crowd_gasp", "murmur": "crowd_murmur", "cheer": "crowd_cheer"}
+SAMPLE_LEVEL = 0.55          # peak level of a sample before the cue gain (the mix bus sets the final balance)
+_EXT = ("wav", "ogg", "mp3", "flac")
+_cache, _calls = {}, {}
+
+
+def _dirs(sub):
+    here = pathlib.Path(__file__).resolve().parent
+    return [pathlib.Path("assets") / sub, pathlib.Path("..") / "assets" / sub, here.parent / "assets" / sub, here / "assets" / sub]
+
+
+def _find(sub, prefix):
+    for d in _dirs(sub):
+        if d.is_dir():
+            hits = sorted(p for p in d.iterdir() if p.stem.startswith(prefix) and p.suffix.lower().lstrip(".") in _EXT)
+            if hits:
+                return hits
+    return []
+
+
+def _decode(path):
+    key = str(path)
+    if key not in _cache:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", key, "-f", "f32le", "-ar", str(SR), "-ac", "1", "-"],
+                             check=True, stdout=subprocess.PIPE).stdout
+        x = np.frombuffer(raw, dtype="<f4").astype(np.float64)
+        peak = float(np.max(np.abs(x))) if x.size else 0.0
+        _cache[key] = x * (1.0 / peak) if peak > 0 else x
+    return _cache[key]
+
+
+def sample_for(kind, d=None):
+    """Next variant of the CC0 recording for this cue kind (peak SAMPLE_LEVEL), or None when the pack has no file for it."""
+    files = _find("sfx", SAMPLE_FILES.get(kind, "\0"))
+    if not files:
+        return None
+    i = _calls[kind] = _calls.get(kind, -1) + 1
+    x = _decode(files[i % len(files)]) * SAMPLE_LEVEL
+    if d:  # rumble / murmur ask for a length: trim and fade out
+        x = x[:int(d * SR)].copy()
+        k = min(len(x), int(0.25 * SR))
+        x[len(x) - k:] *= np.linspace(1, 0, k)
+    return x
+
+
+def place_loop(bus, name, f0, f1, gain=0.6, fps=30):
+    """Tile a CC0 music loop (assets/music/<name>*) over frames [f0, f1) with a short fade in/out. False when there is no file."""
+    files = _find("music", name)
+    if not files:
+        return False
+    x = _decode(files[0]) * gain
+    n = max(0, int((f1 - f0) / fps * SR))
+    if not x.size or not n:
+        return True
+    seg = np.resize(x, n).copy()
+    k = min(n // 2, int(0.6 * SR))
+    seg[:k] *= np.linspace(0, 1, k)
+    seg[n - k:] *= np.linspace(1, 0, k)
+    add(bus, f0, seg, fps)
+    return True
+
 
 def add(bus, frame, sig, fps=30):
     i = int(frame / fps * SR)
@@ -138,4 +211,7 @@ def add(bus, frame, sig, fps=30):
 def apply_cues(bus, cues, fps=30):
     for c in cues:
         kw = {k: v for k, v in c.items() if k not in ("f", "kind", "gain")}
-        add(bus, c["f"], KINDS[c["kind"]](**kw) * c.get("gain", 1.0), fps)
+        sig = sample_for(c["kind"], kw.get("d"))
+        if sig is None:
+            sig = KINDS[c["kind"]](**kw)
+        add(bus, c["f"], sig * c.get("gain", 1.0), fps)
