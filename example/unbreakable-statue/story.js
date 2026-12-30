@@ -29,17 +29,17 @@ const cams = {
   sculptor_enter: SL.glide({ from: [-5.5, 1.4, 5.5], to: [-1.9, 1.0, 3.3], l0: [-3.2, 1.2, 3.3], l1: [-1.5, 1.2, 1.2], fov: [40, 34], roll: [2, -2], bow: 0.8 }),
   sculptor_face: SL.push({ from: [-2.6, 1.6, 3.9], to: [-1.9, 1.5, 2.6], l0: [-1.3, 1.5, 0.95], fov: [38, 26], roll: [3, -2] }),
   merchant_boast: SL.orbit({ c: [1.7, 1.4, 1.2], r: [3.4, 2.6], a: [-35, 25], h: [1.6, 1.4], look: [1.7, 1.5, 1.2], fov: [34, 30] }),
-  merchant_close: SL.push({ from: [1.0, 1.35, 4.2], to: [1.3, 1.4, 3.2], l0: [1.7, 1.5, 1.2], fov: [30, 22], roll: [-4, -5] }),
+  merchant_close: SL.push({ from: [1.0, 1.35, 4.6], to: [1.4, 1.4, 3.7], l0: [1.75, 1.3, 1.2], fov: [34, 28], roll: [-4, -5] }),
   // villager (straw hat, adult man) asks the question: the flythrough ends 2.8 m from him so his whole body stays inside the frame
   villager: SL.flythrough({ pts: [[-3.8, 0.5, 6.5], [-2.4, 0.55, 6.0], [-1.0, 0.8, 5.6]], l0: [0.2, 1.2, 3.2], l1: [-0.1, 1.5, 3.05], fov: [44, 38], roll: [-2, 3] }),
   windup: SL.glide({ from: [-4.2, 1.6, 5.2], to: [-2.5, 1.2, 3.4], l0: [-1.3, 1.2, 1.0], l1: [-0.95, 1.0, 0.75], fov: [38, 30], bow: 0.6 }),
   // macro inserts keep the REAL sculptor in frame (head, bandana, apron, tools) beside the prop: his black stick arm reaches it
   tap_macro: { p0: [-1.5, 1.15, 4.4], p1: [-1.2, 1.0, 3.8], l0: [-1.15, 1.0, 0.75], fov: [36, 32], roll: [-3, -5] },
   crowd_laugh: SL.glide({ from: [-3.5, 1.3, 6.8], to: [1.0, 1.4, 6.6], l0: [0.0, 1.3, 2.2], l1: [1.0, 1.3, 2.2], fov: [46, 44], roll: [2, -2], bow: 0.5 }),
-  merchant_smug: SL.push({ from: [3.6, 1.1, 4.2], to: [2.9, 1.4, 3.5], l0: [1.7, 1.5, 1.2], fov: [32, 26], roll: [-3, -5] }),
+  merchant_smug: SL.push({ from: [3.4, 1.1, 4.8], to: [2.7, 1.4, 4.0], l0: [1.7, 1.35, 1.2], fov: [36, 30], roll: [-3, -5] }),
   crouch: SL.orbit({ c: [-1.3, 0.7, 0.95], r: [3.4, 2.8], a: [-70, -25], h: [0.5, 0.7], look: [-1.2, 0.75, 0.8], fov: [40, 34] }),
   point: SL.push({ from: [-2.6, 0.9, 4.4], to: [-2.2, 0.8, 3.7], l0: [-0.85, 0.66, 0.7], fov: [45, 40], roll: [-4, -6] }),
-  look_closer: SL.crane({ low: [-2.8, 0.7, 3.0], high: [-2.3, 1.5, 3.4], l0: [-1.3, 1.0, 0.95], fov: [36, 28], roll: [4, 2], swing: 0.5 }),
+  look_closer: SL.crane({ low: [-3.0, 0.8, 3.7], high: [-2.6, 1.5, 4.1], l0: [-1.3, 0.9, 0.95], fov: [42, 36], roll: [4, 2], swing: 0.5 }),
   shim_macro: { p0: [-0.8, 1.3, 5.6], p1: [-0.95, 1.1, 5.0], l0: [-0.98, 0.65, 0.6], fov: [32, 30], roll: [1, 3] },
   shim_insert: { p0: [-1.5, 0.85, 4.8], p1: [-0.95, 0.75, 4.0], l0: [-0.9, 0.7, 0.4], fov: [32, 28], roll: [4, 6] },
   silence: SL.glide({ from: [-4.6, 2.6, 8.8], to: [-2.0, 2.5, 8.0], l0: [-0.3, 1.7, 1.6], l1: [0.2, 1.6, 1.8], fov: [40, 38], bow: 0.6 }),
@@ -53,7 +53,8 @@ const cams = {
   // keeps crown AND merchant in frame (he stands right of the crown, head high): higher look target, wider lens
   crown_track: SL.glide({ from: [3.2, 1.5, 5.8], to: [2.3, 1.0, 4.2], l0: [1.8, 1.2, 1.3], l1: [1.7, 0.75, 1.5], fov: [48, 44], roll: [-2, 2], bow: 0.5 }),
   crown_macro: { p0: [0.0, 1.35, 2.2], p1: [0.3, 1.15, 2.16], l0: [1.8, 0.62, 1.3], fov: [63, 58], roll: [-1.5, -4] },
-  merchant_shock: SL.push({ from: [1.0, 1.5, 4.0], to: [1.5, 1.55, 2.9], l0: [1.9, 1.55, 1.15], fov: [36, 22], roll: [-3, 3] }),
+  // wide enough that the merchant's chest and head both stay inside the 9:16 frame while he wails
+  merchant_shock: SL.push({ from: [1.0, 1.5, 4.4], to: [1.5, 1.5, 3.5], l0: [1.9, 1.3, 1.15], fov: [38, 31], roll: [-3, 3] }),
   crowd_laugh2: SL.glide({ from: [-2.5, 1.5, 7.0], to: [1.5, 1.6, 6.4], l0: [0.2, 1.3, 2.2], l1: [1.0, 1.3, 2.2], fov: [46, 44], roll: [2, -2], bow: 0.5 }),
   outro_face: SL.crane({ low: [-2.2, 0.9, 5.5], high: [-0.4, 2.6, 7.4], l0: [0.2, 1.6, 1.4], fov: [40, 38], roll: [-2, 2], swing: 0.8 }),
   outro_glide: SL.glide({ from: [3.6, 3.2, 9.5], to: [-0.5, 3.8, 10.2], l0: [0.3, 1.6, 1.4], fov: [40, 40], bow: 0.8 }),
