@@ -1,5 +1,5 @@
 // "The Unbreakable Statue" v7: every beat is timed from the measured multi-voice VO (SL.start / SL.line), so
-// re-recording the dialogue re-times the whole film. Uses SL (storylib + camrig + votalk).
+// re-recording the dialogue re-times the whole film. Uses SL (storylib + camrig + votalk + daycycle).
 // Casting: NARRATOR (locked narrator voice, never drives a mouth), MERCHANT (deep male), SCULPTOR (adult male, says BOTH
 // sculptor lines) and VILLAGER (young male, the straw-hat villager asking "is he really gonna hit it?").
 export const FPS = 30;
@@ -74,12 +74,14 @@ const rows = [
 export const SHOTS = rows.map(([id, a, light], i) => ({ id, a, b: i + 1 < rows.length ? rows[i + 1][1] - 1 : TOTAL - 1, light }));
 const CAMS = cams;
 export const shotAt = (f) => SHOTS.find((s) => f >= s.a && f <= s.b) || SHOTS[SHOTS.length - 1];
-// far distance fades into haze (fog starts early) so the foreground always pops
-export const LIGHTS = {
-  day: { az: 122, el: 46, sky: '#c4d6f2', ground: '#9a8a62', hemi: 1.15, sun: '#fff1dc', sunI: 2.4, fog: '#d3e2ee', fogNear: 16, fogFar: 85, skyTop: '#2f86c8', skyHor: '#d3e6f2', sat: 1.1, vig: 0.2, shadowExt: 14 },
-  golden: { az: 30, el: 24, sky: '#a89cd0', ground: '#7a5440', hemi: 1.05, sun: '#ffbe78', sunI: 2.6, fog: '#f0c8a0', fogNear: 16, fogFar: 80, skyTop: '#6a70b4', skyHor: '#ffc886', sat: 1.1, vig: 0.28, shadowExt: 12 },
-};
-export const lightFor = (S) => ({ ...LIGHTS[S.light] });
+// Smooth day cycle (SL.skyAt): the courtyard drifts from day through afternoon into sunset and stays there. No snaps, no jump back to day.
+export const SKY = [{ f: 0, phase: 'day' }, { f: st(5), phase: 'day' }, { f: st(8, 118), phase: 'afternoon' }, { f: st(11), phase: 'sunset' }, { f: TOTAL - 1, phase: 'sunset' }];
+export const LIGHTS = Object.fromEntries(SL.SKY_ORDER.map((p) => [p, SL.phaseLight(p)]));
+export const lightFor = (S, f) => SL.skyAt(f, SKY);
+// big crowd/merchant shock beats: the camera holds about 0.27 s calmer so the faces can be read before the next move
+export const REACTIONS = [st(10, 38), st(12)];
+// foreground gold posts (rope stanchions): gates keep them from covering a main character's knee or torso
+export const OCCLUDERS = [[-1.0, 2.3], [0.85, 2.3], [2.7, 2.3], [2.7, 0.35], [2.7, -1.6]].map(([x, z]) => ({ x, z, r: 0.08, h: 0.9 }));
 
 const KICKS = [
   { f: TAP, a: 0.06 }, { f: TAP + 4, a: 0.03 }, { f: SHOVE - 4, a: 0.04 }, { f: SHOVE + 12, a: 0.07 }, { f: st(10, 40), a: 0.05 },
@@ -87,7 +89,7 @@ const KICKS = [
 ];
 export const camAt = (f) => {
   const S = shotAt(f);
-  const c = SL.kicks(SL.cam(CAMS[S.id], f, S.a, S.b), f, KICKS);
+  const c = SL.kicks(SL.cam(CAMS[S.id], SL.holdWarp(f, S.a, S.b, REACTIONS), S.a, S.b), f, KICKS);
   const flashAt = [TAP, LAND].find((x) => f >= x && f < x + 5);
   c.flash = flashAt === undefined ? 0 : 0.35 * (1 - (f - flashAt) / 5);
   return c;
@@ -150,7 +152,7 @@ export function updateScene(f, W) {
 }
 
 export const actorsAt = (f, T) => {
-  const S = shotAt(f), tint = S.light === 'golden' ? '#ffe6cc' : '#ffffff', out = [];
+  const S = shotAt(f), tint = SL.tintAt(f, SKY), out = [];
   // macro inserts show ONLY the real sculptor rig (no detached limb cards); the merchant and crowd stay out of them
   const macro = /shim_|tap_macro/.test(S.id);
   const bk = (seed) => SL.blink(f, seed);
@@ -241,7 +243,7 @@ export const fxAt = (f, T) => {
   const out = [], S = shotAt(f), macro = !!FOCUS[S.id];
   const burst = (f0, len, name, pt, s, arg) => { if (f >= f0 && f < f0 + len) { const t = SL.q((f - f0) / len, 2); out.push(SL.fx(name + t + (arg || ''), (pen) => T[name] && T[name](pen, t, arg), pt, s)); } };
   for (let i = 0; i < 8; i++) {
-    const k = (f * 0.006 + i / 8) % 1, col = S.light === 'golden' ? '#ffd27a' : i % 2 ? '#8fbf5a' : '#fff0b0';
+    const k = (f * 0.006 + i / 8) % 1, col = f >= st(8, 118) + i * 10 ? '#ffd27a' : i % 2 ? '#8fbf5a' : '#fff0b0';
     out.push(SL.fx('mote' + col, (pen) => T.fxMote && T.fxMote(pen, col), [-3.6 + k * 7.2, 3.6 - k * 2.6 + 0.2 * Math.sin(f * 0.07 + i), -1.4 + (i % 3) * 0.5], macro ? 0.04 : 0.11, { roll: f * 0.06 + i }));
   }
   burst(TAP, 12, 'fxImpact', [-0.75, 0.48, 0.64], 0.32); burst(TAP, 20, 'fxSparks', [-0.75, 0.5, 0.7], 0.5); burst(TAP + 1, 24, 'fxDebris', [-0.75, 0.45, 0.7], 0.4);
