@@ -27,5 +27,18 @@ Object.assign(SL, (() => {
   const orbit = ({ c, r, a, h, look, look1, fov, roll }) => ({ orbit: { c, r, a, h }, l0: look || c, l1: look1, fov, roll });
   const push = ({ from, to, l0, l1, fov, roll }) => ({ p0: from, p1: to, l0, l1, fov, roll });
   const flythrough = ({ pts, l0, l1, fov, roll }) => ({ p0: pts[0], p1: pts[pts.length - 1], path: pts.slice(1, -1), l0, l1, fov, roll });
-  return { cam, spline, crane, glide, orbit, push, flythrough };
+  // Calm hold: slows the camera to `slow` x speed for `hold` frames (about 0.27 s) after each big-reaction beat so the face can be
+  // read, then runs slightly faster so the shot still ends exactly on time. Feed the result to cam() instead of f.
+  const holdWarp = (f, a, b, beats = [], hold = 8, slow = 0.12) => {
+    const wins = beats.filter((t) => t >= a && t < b).map((t) => [t, Math.min(b, t + hold)]);
+    if (!wins.length) return f;
+    const inWin = (g) => wins.some(([s, e]) => g >= s && g < e);
+    const H = wins.reduce((n, [s, e]) => n + (e - s), 0), span = b - a;
+    if (H >= span) return f;
+    const k = (span - slow * H) / (span - H);
+    let x = a; const g = Math.floor(Math.min(f, b));
+    for (let i = a; i < g; i++) x += inWin(i) ? slow : k;
+    return x + (Math.min(f, b) - g) * (inWin(g) ? slow : k);
+  };
+  return { cam, spline, crane, glide, orbit, push, flythrough, holdWarp };
 })());

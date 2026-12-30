@@ -11,10 +11,10 @@ mkdir -p "$P/web/lib/loaders" "$P/web/lib/utils" "$P/web/assets" "$P/work" "$P/s
 cp "$KIT"/engine/*.js "$KIT"/engine/index.html "$P/web/"
 # sharper textures from near to mid range (cards and painted floors)
 sed -i 's/anisotropy = 4/anisotropy = 16/' "$P/web/paint.js" "$P/web/main.js"
-# story.js = VO data + storylib + camera rig + voice helpers + story + optional tune.js
+# story.js = VO data + storylib + camera rig + voice helpers + day-cycle sky + story + optional tune.js
 {
   if [ -f "$STORY_DIR/vo.json" ]; then printf 'const VO = %s;\n' "$(cat "$STORY_DIR/vo.json")"; else echo 'const VO = { total: 0, lines: [], amp: {} };'; fi
-  cat "$KIT/engine/storylib.js" "$KIT/engine/camrig.js" "$KIT/engine/votalk.js" "$STORY_DIR/story.js"
+  cat "$KIT/engine/storylib.js" "$KIT/engine/camrig.js" "$KIT/engine/votalk.js" "$KIT/engine/daycycle.js" "$STORY_DIR/story.js"
   [ -f "$STORY_DIR/tune.js" ] && cat "$STORY_DIR/tune.js"
   true
 } > "$P/web/story.js"
