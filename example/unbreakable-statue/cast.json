@@ -1,7 +1,5 @@
 {
-  "NARRATOR": { "voice": "Achird" },
-  "MERCHANT": "male-middle",
+  "MERCHANT": "male-deep",
   "SCULPTOR": "male-adult",
-  "GIRL": "girl",
-  "OLDMAN": "male-old"
+  "VILLAGER": "male-young"
 }
