@@ -1,0 +1,22 @@
+# The Honest Bell, Part 1: "The One Lie". [ROLE][emotion] text. Untagged lines are the narrator (Kokoro am_fenrir, always neutral).
+# Series voices (locked for all parts and seasons): PIP boy, GRANDMA female-old, MAYOR male-deep (see cast.json).
+[NARRATOR] In this town, everyone is born with exactly one lie.
+[NARRATOR] Spend it, and your voice is gone forever.
+[NARRATOR] High in the tower hangs the Honest Bell. It hears every word. Tell the truth, and it stays silent. Tell your one lie, and it rings once, and takes your voice with the echo.
+[NARRATOR] Pip was ten years old, and he had never told a lie.
+[GRANDMA][curious] Pip. Did you eat the last honey cake?
+[PIP][nervous] No, Grandma! It wasn't me!
+[NARRATOR] The bell rang once.
+[NARRATOR] Pip's voice rolled out of his mouth like smoke, and drifted away through the window.
+[GRANDMA][shocked] Oh, Pip... your one lie. Over a honey cake?
+[NARRATOR] It was the smallest lie in the world. And it cost him everything.
+[NARRATOR] In this town, a silent child is a child who has lied. So the other children stopped talking to him, and the grown-ups talked about him instead.
+[NARRATOR] Only one person in town never needed to speak the truth out loud. Mayor Brindle.
+[MAYOR][smug] Citizens! Honesty is our crown! The bell has not rung against a grown man in forty years!
+[MAYOR][proud] And I promise you, the great river wall is perfectly safe!
+[NARRATOR] The bell stayed silent. The whole crowd cheered.
+[NARRATOR] But Pip couldn't cheer. He was staring at the tower, because the Honest Bell's clapper was wrapped in thick grey cloth.
+[NARRATOR] The bell hadn't been honest in years. It had been muffled.
+[NARRATOR] Pip ran to the river wall as the sun began to sink, and saw a thin crack with water weeping through it.
+[NARRATOR] The mayor's biggest lie was about to be believed by everyone.
+[NARRATOR] And the only boy who knew the truth... had no voice to tell it.
