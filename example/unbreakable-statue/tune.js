@@ -18,3 +18,7 @@ CAMS.merchant_shock = SL.push({ from: [1.1, 1.5, 5.4], to: [1.15, 1.5, 4.6], l0:
 CAMS.shim_macro = { p0: [-1.4, 1.3, 5.6], p1: [-1.55, 1.1, 5.0], l0: [-0.98, 0.65, 0.6], fov: [32, 30], roll: [1, 3] };
 CAMS.shim_insert = { p0: [-2.1, 0.85, 4.8], p1: [-1.55, 0.75, 4.0], l0: [-0.9, 0.7, 0.4], fov: [32, 28], roll: [4, 6] };
 CAMS.crown_track = SL.glide({ from: [5.6, 1.5, 5.8], to: [5.0, 1.0, 4.0], l0: [1.8, 1.2, 1.3], l1: [1.7, 0.75, 1.5], fov: [48, 44], roll: [-2, 2], bow: 0.4 });
+// The acted Gemini voice makes the merchant's first line 7 s long: split merchant_close into two angles so no shot passes 4 s
+{ const i = SHOTS.findIndex((s) => s.id === 'merchant_close'), s = SHOTS[i], mid = Math.floor((s.a + s.b) / 2);
+  SHOTS.splice(i, 1, { ...s, b: mid - 1 }, { ...s, id: 'merchant_close2', a: mid }); }
+CAMS.merchant_close2 = SL.push({ from: [1.15, 0.95, 5.4], to: [1.3, 1.25, 4.7], l0: [1.75, 1.45, 1.2], fov: [30, 26], roll: [5, 6] });
