@@ -1,0 +1,525 @@
+{
+ "duration": 96.033,
+ "fps": 30,
+ "frames30": 2881,
+ "source": "silence-phrase-dp (db=-35, cost=6.75)",
+ "timeline_alignment_method": "silence-phrase-dp",
+ "word_timestamps_exact": false,
+ "silence_threshold_db": -35,
+ "segments": [
+  [
+   0.183,
+   3.172
+  ],
+  [
+   3.432,
+   5.217
+  ],
+  [
+   5.488,
+   7.854
+  ],
+  [
+   8.094,
+   9.365
+  ],
+  [
+   9.633,
+   11.637
+  ],
+  [
+   11.933,
+   15.635
+  ],
+  [
+   15.875,
+   18.547
+  ],
+  [
+   18.81,
+   19.212
+  ],
+  [
+   19.715,
+   20.343
+  ],
+  [
+   20.486,
+   21.741
+  ],
+  [
+   22.141,
+   22.287
+  ],
+  [
+   22.612,
+   23.261
+  ],
+  [
+   23.62,
+   24.16
+  ],
+  [
+   24.331,
+   25.663
+  ],
+  [
+   25.85,
+   26.818
+  ],
+  [
+   27.052,
+   29.73
+  ],
+  [
+   29.938,
+   31.571
+  ],
+  [
+   31.812,
+   32.122
+  ],
+  [
+   32.447,
+   32.871
+  ],
+  [
+   33.376,
+   34.976
+  ],
+  [
+   35.475,
+   36.883
+  ],
+  [
+   37.129,
+   38.91
+  ],
+  [
+   39.159,
+   40.421
+  ],
+  [
+   40.67,
+   44.148
+  ],
+  [
+   44.497,
+   48.86
+  ],
+  [
+   49.124,
+   52.966
+  ],
+  [
+   53.326,
+   54.114
+  ],
+  [
+   54.385,
+   55.648
+  ],
+  [
+   55.87,
+   61.974
+  ],
+  [
+   62.157,
+   63.881
+  ],
+  [
+   64.027,
+   64.212
+  ],
+  [
+   64.469,
+   65.869
+  ],
+  [
+   66.208,
+   67.96
+  ],
+  [
+   68.105,
+   69.199
+  ],
+  [
+   69.455,
+   70.508
+  ],
+  [
+   70.669,
+   71.763
+  ],
+  [
+   72.022,
+   73.173
+  ],
+  [
+   73.478,
+   77.373
+  ],
+  [
+   77.515,
+   78.258
+  ],
+  [
+   78.556,
+   80.378
+  ],
+  [
+   80.563,
+   81.415
+  ],
+  [
+   81.682,
+   84.647
+  ],
+  [
+   84.919,
+   87.534
+  ],
+  [
+   87.782,
+   91.014
+  ],
+  [
+   91.273,
+   92.992
+  ],
+  [
+   93.213,
+   94.47
+  ]
+ ],
+ "phrases": [
+  {
+   "text": "In this town, everyone is born with exactly one lie.",
+   "s": 0.183,
+   "e": 3.172,
+   "f0": 5,
+   "f1": 95,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Spend it, and your voice is gone forever.",
+   "s": 3.432,
+   "e": 5.217,
+   "f0": 103,
+   "f1": 157,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "High in the tower hangs the Honest Bell.",
+   "s": 5.488,
+   "e": 7.854,
+   "f0": 165,
+   "f1": 236,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "It hears every word.",
+   "s": 8.094,
+   "e": 9.365,
+   "f0": 243,
+   "f1": 281,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Tell the truth, and it stays silent.",
+   "s": 9.633,
+   "e": 11.637,
+   "f0": 289,
+   "f1": 349,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Tell your one lie, and it rings once, and takes your voice with the echo.",
+   "s": 11.933,
+   "e": 15.635,
+   "f0": 358,
+   "f1": 469,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Pip was ten years old, and he had never told a lie.",
+   "s": 15.875,
+   "e": 18.547,
+   "f0": 476,
+   "f1": 556,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Pip.",
+   "s": 18.81,
+   "e": 19.212,
+   "f0": 564,
+   "f1": 576,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Did you eat the last honey cake?",
+   "s": 19.715,
+   "e": 21.741,
+   "f0": 591,
+   "f1": 652,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "No,",
+   "s": 22.141,
+   "e": 22.287,
+   "f0": 664,
+   "f1": 669,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Grandma!",
+   "s": 22.612,
+   "e": 23.261,
+   "f0": 678,
+   "f1": 698,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "It wasn't me!",
+   "s": 23.62,
+   "e": 24.16,
+   "f0": 709,
+   "f1": 725,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "The bell rang once.",
+   "s": 24.331,
+   "e": 25.663,
+   "f0": 730,
+   "f1": 770,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Pip's voice rolled out of his mouth like smoke,",
+   "s": 25.85,
+   "e": 29.73,
+   "f0": 776,
+   "f1": 892,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "and drifted away through the window.",
+   "s": 29.938,
+   "e": 31.571,
+   "f0": 898,
+   "f1": 947,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Oh,",
+   "s": 31.812,
+   "e": 32.122,
+   "f0": 954,
+   "f1": 964,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Pip...",
+   "s": 32.447,
+   "e": 32.871,
+   "f0": 973,
+   "f1": 986,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "your one lie.",
+   "s": 33.376,
+   "e": 34.976,
+   "f0": 1001,
+   "f1": 1049,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Over a honey cake?",
+   "s": 35.475,
+   "e": 36.883,
+   "f0": 1064,
+   "f1": 1106,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "It was the smallest lie in the world.",
+   "s": 37.129,
+   "e": 38.91,
+   "f0": 1114,
+   "f1": 1167,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "And it cost him everything.",
+   "s": 39.159,
+   "e": 40.421,
+   "f0": 1175,
+   "f1": 1213,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "In this town, a silent child is a child who has lied.",
+   "s": 40.67,
+   "e": 44.148,
+   "f0": 1220,
+   "f1": 1324,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "So the other children stopped talking to him, and the grown-ups talked about him instead.",
+   "s": 44.497,
+   "e": 48.86,
+   "f0": 1335,
+   "f1": 1466,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Only one person in town never needed to speak the truth out loud.",
+   "s": 49.124,
+   "e": 52.966,
+   "f0": 1474,
+   "f1": 1589,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Mayor Brindle.",
+   "s": 53.326,
+   "e": 54.114,
+   "f0": 1600,
+   "f1": 1623,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Citizens!",
+   "s": 54.385,
+   "e": 55.648,
+   "f0": 1632,
+   "f1": 1669,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Honesty is our crown! The bell has not rung against a grown man in forty years!",
+   "s": 55.87,
+   "e": 61.974,
+   "f0": 1676,
+   "f1": 1859,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "And I promise you,",
+   "s": 62.157,
+   "e": 63.881,
+   "f0": 1865,
+   "f1": 1916,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "the great river wall is perfectly safe!",
+   "s": 64.027,
+   "e": 65.869,
+   "f0": 1921,
+   "f1": 1976,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "The bell stayed silent.",
+   "s": 66.208,
+   "e": 67.96,
+   "f0": 1986,
+   "f1": 2039,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "The whole crowd cheered.",
+   "s": 68.105,
+   "e": 69.199,
+   "f0": 2043,
+   "f1": 2076,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "But Pip couldn't cheer.",
+   "s": 69.455,
+   "e": 70.508,
+   "f0": 2084,
+   "f1": 2115,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "He was staring at the tower,",
+   "s": 70.669,
+   "e": 73.173,
+   "f0": 2120,
+   "f1": 2195,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "because the Honest Bell's clapper was wrapped in thick grey cloth.",
+   "s": 73.478,
+   "e": 78.258,
+   "f0": 2204,
+   "f1": 2348,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "The bell hadn't been honest in years.",
+   "s": 78.556,
+   "e": 80.378,
+   "f0": 2357,
+   "f1": 2411,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "It had been muffled.",
+   "s": 80.563,
+   "e": 81.415,
+   "f0": 2417,
+   "f1": 2442,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "Pip ran to the river wall as the sun began to sink,",
+   "s": 81.682,
+   "e": 84.647,
+   "f0": 2450,
+   "f1": 2539,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "and saw a thin crack with water weeping through it.",
+   "s": 84.919,
+   "e": 87.534,
+   "f0": 2548,
+   "f1": 2626,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "The mayor's biggest lie was about to be believed by everyone.",
+   "s": 87.782,
+   "e": 91.014,
+   "f0": 2633,
+   "f1": 2730,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "And the only boy who knew the truth...",
+   "s": 91.273,
+   "e": 92.992,
+   "f0": 2738,
+   "f1": 2790,
+   "confidence": "pause-aligned"
+  },
+  {
+   "text": "had no voice to tell it.",
+   "s": 93.213,
+   "e": 94.47,
+   "f0": 2796,
+   "f1": 2834,
+   "confidence": "pause-aligned"
+  }
+ ]
+}
