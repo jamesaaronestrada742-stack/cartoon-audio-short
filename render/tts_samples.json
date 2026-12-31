@@ -1,10 +1,9 @@
 {
-  "narrators": ["am_puck", "am_fenrir", "am_michael"],
-  "narrator_line": "Twenty years. Nobody could break this statue. Then one tired sculptor walked up, and tapped it. Once.",
-  "demos": [
-    { "label": "deep-male", "voice": "am_onyx", "line": "Go ahead, try! It's unbreakable! Not even a hammer can crack it!" },
-    { "label": "adult-male", "voice": "am_adam", "line": "There. Look closer. The foundation... it's fake." },
-    { "label": "young-male", "voice": "am_liam", "line": "Hey... is he really gonna hit it?" }
+  "acting": [
+    { "label": "merchant-panicked", "profile": "male-deep", "emotion": "panicked", "line": "My statue! My beautiful statue!" },
+    { "label": "merchant-smug", "profile": "male-deep", "emotion": "smug", "line": "Ha! Told you! Nothing breaks it!" },
+    { "label": "villager-curious", "profile": "male-young", "emotion": "curious", "line": "Hey... is he really gonna hit it?" },
+    { "label": "sculptor-dramatic", "profile": "male-adult", "emotion": "dramatic", "line": "The foundation... it's fake." }
   ],
-  "rev": 3
+  "rev": 4
 }
