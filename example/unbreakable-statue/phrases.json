@@ -1,8 +1,8 @@
 {
- "duration": 40.867,
+ "duration": 41.967,
  "fps": 30,
- "frames30": 1226,
- "source": "silence-phrase-dp (db=-35, cost=4.11)",
+ "frames30": 1259,
+ "source": "silence-phrase-dp (db=-35, cost=4.13)",
  "timeline_alignment_method": "silence-phrase-dp",
  "word_timestamps_exact": false,
  "silence_threshold_db": -35,
@@ -20,64 +20,64 @@
    5.625
   ],
   [
-   5.865,
-   7.653
+   5.928,
+   8.016
   ],
   [
-   7.833,
-   9.268
+   8.191,
+   9.719
   ],
   [
-   9.514,
-   11.138
+   10.056,
+   11.704
   ],
   [
-   11.374,
-   13.444
+   12.048,
+   14.118
   ],
   [
-   13.66,
-   14.112
+   14.334,
+   14.786
   ],
   [
-   14.363,
-   16.074
+   15.099,
+   17.053
   ],
   [
-   16.325,
-   19.066
+   17.364,
+   20.105
   ],
   [
-   19.305,
-   20.332
+   20.333,
+   21.404
   ],
   [
-   20.578,
-   22.224
+   21.659,
+   23.305
   ],
   [
-   22.504,
-   24.442
+   23.58,
+   25.527
   ],
   [
-   24.696,
-   26.115
+   25.837,
+   27.286
   ],
   [
-   26.376,
-   28.885
+   27.626,
+   30.135
   ],
   [
-   29.145,
-   33.82
+   30.396,
+   35.07
   ],
   [
-   34.053,
-   36.131
+   35.303,
+   37.257
   ],
   [
-   36.398,
-   39.273
+   37.523,
+   40.398
   ]
  ],
  "phrases": [
@@ -107,122 +107,122 @@
   },
   {
    "text": "Go ahead, try! It's unbreakable!",
-   "s": 5.865,
-   "e": 7.653,
-   "f0": 176,
-   "f1": 230,
+   "s": 5.928,
+   "e": 8.016,
+   "f0": 178,
+   "f1": 240,
    "confidence": "pause-aligned"
   },
   {
    "text": "Not even a hammer can crack it!",
-   "s": 7.833,
-   "e": 9.268,
-   "f0": 235,
-   "f1": 278,
+   "s": 8.191,
+   "e": 9.719,
+   "f0": 246,
+   "f1": 292,
    "confidence": "pause-aligned"
   },
   {
    "text": "Hey... is he really gonna hit it?",
-   "s": 9.514,
-   "e": 11.138,
-   "f0": 285,
-   "f1": 334,
+   "s": 10.056,
+   "e": 11.704,
+   "f0": 302,
+   "f1": 351,
    "confidence": "pause-aligned"
   },
   {
    "text": "He didn't swing hard. He tapped the front corner.",
-   "s": 11.374,
-   "e": 13.444,
-   "f0": 341,
-   "f1": 403,
+   "s": 12.048,
+   "e": 14.118,
+   "f0": 361,
+   "f1": 424,
    "confidence": "pause-aligned"
   },
   {
    "text": "Once. Ha!",
-   "s": 13.66,
-   "e": 14.112,
-   "f0": 410,
-   "f1": 423,
+   "s": 14.334,
+   "e": 14.786,
+   "f0": 430,
+   "f1": 444,
    "confidence": "pause-aligned"
   },
   {
    "text": "Told you! Nothing breaks it!",
-   "s": 14.363,
-   "e": 16.074,
-   "f0": 431,
-   "f1": 482,
+   "s": 15.099,
+   "e": 17.053,
+   "f0": 453,
+   "f1": 512,
    "confidence": "pause-aligned"
   },
   {
    "text": "But the sculptor crouched low, and pointed under the base.",
-   "s": 16.325,
-   "e": 19.066,
-   "f0": 490,
-   "f1": 572,
+   "s": 17.364,
+   "e": 20.105,
+   "f0": 521,
+   "f1": 603,
    "confidence": "pause-aligned"
   },
   {
    "text": "There. Look closer.",
-   "s": 19.305,
-   "e": 20.332,
-   "f0": 579,
-   "f1": 610,
+   "s": 20.333,
+   "e": 21.404,
+   "f0": 610,
+   "f1": 642,
    "confidence": "pause-aligned"
   },
   {
    "text": "A single rotting wooden shim.",
-   "s": 20.578,
-   "e": 22.224,
-   "f0": 617,
-   "f1": 667,
+   "s": 21.659,
+   "e": 23.305,
+   "f0": 650,
+   "f1": 699,
    "confidence": "pause-aligned"
   },
   {
    "text": "The whole courtyard went dead silent.",
-   "s": 22.504,
-   "e": 24.442,
-   "f0": 675,
-   "f1": 733,
+   "s": 23.58,
+   "e": 25.527,
+   "f0": 707,
+   "f1": 766,
    "confidence": "pause-aligned"
   },
   {
    "text": "The foundation... it's fake.",
-   "s": 24.696,
-   "e": 26.115,
-   "f0": 741,
-   "f1": 783,
+   "s": 25.837,
+   "e": 27.286,
+   "f0": 775,
+   "f1": 819,
    "confidence": "pause-aligned"
   },
   {
    "text": "One gentle shove, and the giant began to lean.",
-   "s": 26.376,
-   "e": 28.885,
-   "f0": 791,
-   "f1": 867,
+   "s": 27.626,
+   "e": 30.135,
+   "f0": 829,
+   "f1": 904,
    "confidence": "pause-aligned"
   },
   {
    "text": "Its golden crown slipped loose, and tumbled down, right beside the merchant's sandals.",
-   "s": 29.145,
-   "e": 33.82,
-   "f0": 874,
-   "f1": 1015,
+   "s": 30.396,
+   "e": 35.07,
+   "f0": 912,
+   "f1": 1052,
    "confidence": "pause-aligned"
   },
   {
    "text": "My statue! My beautiful statue!",
-   "s": 34.053,
-   "e": 36.131,
-   "f0": 1022,
-   "f1": 1084,
+   "s": 35.303,
+   "e": 37.257,
+   "f0": 1059,
+   "f1": 1118,
    "confidence": "pause-aligned"
   },
   {
    "text": "Because even stone falls, when its foundation is fake.",
-   "s": 36.398,
-   "e": 39.273,
-   "f0": 1092,
-   "f1": 1178,
+   "s": 37.523,
+   "e": 40.398,
+   "f0": 1126,
+   "f1": 1212,
    "confidence": "pause-aligned"
   }
  ]
