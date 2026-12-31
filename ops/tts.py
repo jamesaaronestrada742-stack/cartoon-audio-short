@@ -7,7 +7,8 @@ Engines
   * NARRATOR: always local Kokoro `am_fenrir` (ops/voices.json `narrator`), neutral delivery, never routed to Gemini, no emotion.
   * CHARACTERS: Gemini TTS (locked Gemini voice per role + the emotion tag as acting direction) when GEMINI_API_KEY is set; otherwise (or if any
     Gemini call fails) the locked Kokoro voice with that emotion's prosody tuning. The engine is chosen once per run for ALL characters, so
-    a character never changes voice mid-film. CHARACTER_TTS=auto|gemini|kokoro overrides.
+    a character never changes voice mid-film. CHARACTER_TTS=auto|gemini|kokoro overrides; with `gemini` a Gemini failure FAILS the run
+    (ops/vo.sh sets it whenever the key exists, so CI never silently ships Kokoro characters).
 Voice lock (hard errors): every role resolves to ONE voice per engine; every non-narrator role must be cast; no two roles share a voice.
 Writes voice.mp3 (clips back to back + 1.5 s tail), vo.json (line frames, emotions, locked voices, per-frame mouth amplitude for CHARACTER
 roles only: the narrator has no track and can never drive a mouth) and script.txt. Re-runs only when dialogue/cast/voices/engine change."""
@@ -128,8 +129,8 @@ print("voice lock:", {r: {"kokoro": f"{v['kokoro'][0]}@{v['kokoro'][1]}", "gemin
 try:
     clips = synth(engine_chars)
 except RuntimeError as err:
-    if engine_chars != "gemini":
-        raise
+    if engine_chars != "gemini" or mode == "gemini":
+        raise  # forced Gemini (CI vo): fail loudly instead of silently shipping Kokoro characters
     print(f"::warning::{err}; re-voicing ALL characters with Kokoro prosody so no character changes voice mid-film", flush=True)
     engine_chars = "kokoro"
     clips = synth(engine_chars)
