@@ -24,10 +24,10 @@
   "emotions": {
     "neutral": { "direction": "", "kokoro": { "speed": 1.0, "pitch": 0, "level": 1.0 } },
     "panicked": { "direction": "in a desperate, panicked wail, breathless and fast, voice cracking and climbing in pitch", "kokoro": { "speed": 1.16, "pitch": 2.2, "level": 1.3, "exclaim": true, "dyn": "rise", "post": 0.04 } },
-    "smug": { "direction": "in a smug, self-satisfied drawl, slow and gloating, with a pleased chuckle in the voice", "kokoro": { "speed": 0.9, "pitch": -0.6, "level": 1.05, "dyn": "fall", "pre": 0.05, "post": 0.08 } },
+    "smug": { "direction": "in a smug, gloating, self-satisfied voice, pleased with himself", "kokoro": { "speed": 0.9, "pitch": -0.6, "level": 1.05, "dyn": "fall", "pre": 0.05, "post": 0.08 } },
     "curious": { "direction": "in a curious, hushed, hesitant tone, rising at the end like a nervous question", "kokoro": { "speed": 0.94, "pitch": 1.2, "level": 0.85, "post": 0.1 } },
     "deadpan": { "direction": "in a flat, dry, understated deadpan", "kokoro": { "speed": 0.98, "pitch": -0.6, "level": 0.9 } },
-    "dramatic": { "direction": "in a slow, grave, dramatic voice, heavy with weight and with a deliberate pause before the key words", "kokoro": { "speed": 0.8, "pitch": -1.6, "level": 1.2, "ellipsis": true, "pre": 0.12, "post": 0.18 } },
+    "dramatic": { "direction": "in a grave, weighty, dramatic voice, low and serious", "kokoro": { "speed": 0.8, "pitch": -1.6, "level": 1.2, "ellipsis": true, "pre": 0.12, "post": 0.18 } },
     "whisper": { "direction": "in a low hushed whisper", "kokoro": { "speed": 0.88, "pitch": -1.0, "level": 0.45, "pre": 0.05, "post": 0.1 } },
     "excited": { "direction": "in an excited, bubbling, fast voice full of energy", "kokoro": { "speed": 1.12, "pitch": 1.4, "level": 1.2, "exclaim": true, "dyn": "rise" } },
     "angry": { "direction": "in a furious, clipped, seething voice, loud and sharp", "kokoro": { "speed": 1.05, "pitch": -0.8, "level": 1.35, "exclaim": true } },

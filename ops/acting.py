@@ -1,7 +1,7 @@
 """Character acting for ops/tts.py and ops/tts_samples.py.
 Per-line emotion tags (`[MERCHANT][panicked] text`) pick an entry of ops/voices.json `emotions`:
   * Gemini TTS (hybrid mode): the locked per-character Gemini voice + that emotion's `direction` as a style prompt. Only the few short
-    character lines are sent (slow, retried calls, so no 429 bursts).
+    character lines are sent (slow, retried calls, so no 429 bursts). Silent gaps in the result are capped at 0.5 s (squeeze).
   * Kokoro prosody (offline fallback, used when no Gemini key is set or a Gemini call fails): the locked per-character Kokoro voice with
     that emotion's speed / pitch / level / pauses / dynamics / punctuation tuning.
 The narrator never goes through this module: it is always plain Kokoro am_fenrir."""
@@ -34,6 +34,30 @@ def _text(text, kk):
     if kk.get("ellipsis"):
         t = re.sub(r"\.\s+(?=[A-Za-z])", "... ", t)
     return t
+
+
+def squeeze(x, max_pause=0.5, thr=0.01):
+    """Cap every silent gap inside a clip at `max_pause` seconds (Gemini sometimes stretches a 'dramatic pause' to several seconds)."""
+    win = int(0.01 * K.SR)
+    env = np.convolve(np.abs(x), np.ones(win) / win, mode="same")
+    quiet = env < thr
+    out, i, n, keep = [], 0, len(x), int(max_pause * K.SR)
+    while i < n:
+        if not quiet[i]:
+            j = i
+            while j < n and not quiet[j]:
+                j += 1
+            out.append(x[i:j]); i = j
+        else:
+            j = i
+            while j < n and quiet[j]:
+                j += 1
+            seg = x[i:j]
+            if len(seg) > keep and i > 0 and j < n:
+                h = keep // 2
+                seg = np.concatenate([seg[:h], seg[-h:]])
+            out.append(seg); i = j
+    return np.concatenate(out) if out else x
 
 
 def kokoro_acted(k, voice, speed, text, emo):
@@ -74,7 +98,7 @@ def gemini_acted(voice, text, emo, key=None, retries=7):
                     if inline and inline.get("data"):
                         pcm = np.frombuffer(base64.b64decode(inline["data"]), dtype="<i2").astype(np.float32) / 32768.0
                         m = re.search(r"rate=(\d+)", inline.get("mimeType", ""))
-                        return K.resample(pcm, int(m.group(1)) if m else 24000)
+                        return squeeze(K.resample(pcm, int(m.group(1)) if m else 24000))
                 last = f"{model}: response had no audio"
             except urllib.error.HTTPError as err:
                 last = f"{model}: HTTP {err.code}"
