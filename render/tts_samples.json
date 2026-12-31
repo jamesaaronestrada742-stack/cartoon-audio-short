@@ -5,5 +5,5 @@
     { "label": "villager-curious", "profile": "male-young", "emotion": "curious", "line": "Hey... is he really gonna hit it?" },
     { "label": "sculptor-dramatic", "profile": "male-adult", "emotion": "dramatic", "line": "The foundation... it's fake." }
   ],
-  "rev": 4
+  "rev": 5
 }
