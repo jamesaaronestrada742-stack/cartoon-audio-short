@@ -1,0 +1,10 @@
+# Town hall with a stone balcony. Front is -y, balcony floor top at z=3.2
+body = box(10,5,6.4, at=(0,0,3.2)) | mat("plaster", color=(0.87,0.79,0.65))
+roof = box(10.6,5.6,0.4, at=(0,0,6.6)) | mat("tile", color=(0.62,0.3,0.2))
+gable = cone(3.1,0.1,1.6, at=(0,0,7.6), segs=4, rot=(0,0,45)) | mat("tile2", color=(0.58,0.28,0.18))
+balc = box(5.4,2.0,0.25, at=(0,-3.5,3.08)) | mat("stoneb", color=(0.7,0.65,0.58))
+props = [box(0.5,0.5,3.0, at=(x,-4.3,1.55)) for x in [-2.4,2.4]] | mat("stoneb2", color=(0.66,0.6,0.54))
+rail = [box(0.12,0.12,0.9, at=(x,-4.38,3.8)) for x in [-2.5,-1.7,-0.9,-0.1,0.7,1.5,2.5]] | mat("rail", color=(0.4,0.3,0.22))
+railtop = box(5.4,0.16,0.14, at=(0,-4.38,4.3)) | mat("rail2", color=(0.45,0.33,0.24))
+door = box(1.6,0.1,2.6, at=(0,-2.55,4.5)) | mat("door", color=(0.35,0.22,0.14))
+win = [box(1.0,0.1,1.4, at=(x,-2.55,1.6)) for x in [-3.2,3.2]] | mat("glass", color=(0.3,0.42,0.5))

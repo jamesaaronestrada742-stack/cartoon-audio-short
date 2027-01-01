@@ -1,0 +1,2 @@
+trunk = cyl(0.2,2.0, at=(0,0,1.0)) | mat("bark", color=(0.4,0.28,0.18))
+crown = sphere(1.7, at=(0,0,3.4), segs=8) | mat("leaf", color=(0.32,0.55,0.25))

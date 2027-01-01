@@ -1,0 +1,10 @@
+# Open-top kitchen room, 6 m wide, 4.6 m deep, front wall missing (camera side is -y), window in the back wall
+floor = box(6.4,5.0,0.2, at=(0,0,-0.1)) | mat("floor", color=(0.62,0.46,0.3))
+back = box(6.4,0.2,2.8, at=(0,2.4,1.4)) | cut(box(1.3,0.6,1.1, at=(-1.6,2.4,1.5))) | mat("plaster", color=(0.92,0.85,0.7))
+left = box(0.2,5.0,2.8, at=(-3.1,0,1.4)) | mat("plaster2", color=(0.9,0.82,0.67))
+right = box(0.2,5.0,2.8, at=(3.1,0,1.4)) | mat("plaster3", color=(0.88,0.8,0.65))
+beam = [box(6.4,0.2,0.22, at=(0,y,2.7)) for y in [-1.2,0.6,2.2]] | mat("beam", color=(0.4,0.28,0.18))
+frame = box(1.5,0.12,1.3, at=(-1.6,2.32,1.5)) | cut(box(1.3,0.5,1.1, at=(-1.6,2.32,1.5))) | mat("frame", color=(0.45,0.32,0.2))
+sill = box(1.5,0.3,0.1, at=(-1.6,2.2,0.9)) | mat("sillm", color=(0.5,0.38,0.26))
+shelf = box(2.2,0.4,0.08, at=(1.6,2.15,1.9)) | mat("shelf", color=(0.45,0.32,0.2))
+pots = [cyl(0.12,0.22, at=(x,2.15,2.04)) for x in [0.8,1.3,1.8,2.3]] | mat("pot", color=(0.7,0.4,0.28))

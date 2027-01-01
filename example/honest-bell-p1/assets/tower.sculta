@@ -1,0 +1,8 @@
+# Stone bell tower, 3.2 m square, open belfry at the top (bell hangs at z=10.4)
+shaft = box(3.2,3.2,9, at=(0,0,4.5)) | mat("stone", color=(0.78,0.72,0.62))
+band = [box(3.5,3.5,0.25, at=(0,0,z)) for z in [3,6]] | mat("band", color=(0.6,0.55,0.48))
+floor = box(3.8,3.8,0.4, at=(0,0,9.2)) | mat("trim", color=(0.55,0.5,0.44))
+pillars = [box(0.42,0.42,2.6, at=(x,y,10.7)) for (x,y) in [(-1.6,-1.6),(1.6,-1.6),(-1.6,1.6),(1.6,1.6)]] | mat("stone2", color=(0.84,0.78,0.68))
+beam = box(3.8,0.3,0.3, at=(0,0,11.85)) | mat("beam", color=(0.42,0.3,0.2))
+roof = cone(2.9,0.1,2.4, at=(0,0,13.2), segs=4, rot=(0,0,45)) | mat("roof", color=(0.66,0.28,0.2))
+door = box(1.1,0.1,2.0, at=(0,-1.62,1.0)) | mat("door", color=(0.35,0.22,0.14))

@@ -1,0 +1,5 @@
+# Bell clapper muffled with thick grey cloth, top at the origin
+rod = cyl(0.04,0.8, at=(0,0,-0.4)) | mat("iron", color=(0.25,0.25,0.27), metallic=0.5)
+ball = sphere(0.17, at=(0,0,-0.95)) | mat("iron2", color=(0.3,0.3,0.32), metallic=0.5)
+cloth = sphere(0.27, at=(0,0,-0.95)) | scale(1,1,1.15) | mat("cloth", color=(0.5,0.5,0.53), roughness=1)
+knot = cyl(0.08,0.2, at=(0,0,-0.7)) | mat("cloth2", color=(0.45,0.45,0.48), roughness=1)

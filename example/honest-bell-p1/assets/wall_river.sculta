@@ -1,0 +1,6 @@
+# River wall (front -y) with the river behind it
+wall = box(16,1.4,3.2, at=(0,0,1.6)) | mat("wall", color=(0.7,0.66,0.58))
+cap = box(16.4,1.8,0.3, at=(0,0,3.35)) | mat("cap", color=(0.55,0.52,0.46))
+blocks = [box(0.04,1.42,3.0, at=(x,0,1.6)) for x in [-6,-3,0,3,6]] | mat("seam", color=(0.52,0.48,0.42))
+water = box(70,22,0.12, at=(0,12.5,0.2)) | mat("water", color=(0.22,0.5,0.68))
+bank = box(70,6,1.0, at=(0,26,0.5)) | mat("bank", color=(0.45,0.55,0.34))

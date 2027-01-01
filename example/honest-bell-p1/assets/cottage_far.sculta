@@ -1,0 +1,2 @@
+body = box(5,4,2.8, at=(0,0,1.4)) | mat("plaster", color=(0.88,0.8,0.66))
+roof = cone(3.6,0.1,1.7, at=(0,0,3.65), segs=4, rot=(0,0,45)) | scale(1.15,0.9,1) | mat("tile", color=(0.6,0.29,0.19))

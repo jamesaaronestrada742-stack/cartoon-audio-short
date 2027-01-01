@@ -50,6 +50,7 @@ if [ ! -f "$KIT/vendor/toon.ts" ]; then
   cp "$C/templates/bridge/toon.ts" "$KIT/vendor/toon.ts"
 fi
 node -e "const m=require('node:module'),fs=require('fs');fs.writeFileSync('$P/web/toonbase.js',m.stripTypeScriptTypes(fs.readFileSync('$KIT/vendor/toon.ts','utf8'),{mode:'transform'}))" 2>/dev/null
-cat "$P/web/toonbase.js" "$P/web/roman.js" "$P/web/cast_ext.js" > "$P/web/toon.js"
+# series outfits (cast_series.js) ride along after the base cast
+cat "$P/web/toonbase.js" "$P/web/roman.js" "$P/web/cast_ext.js" "$P/web/cast_series.js" > "$P/web/toon.js"
 mkdir -p "$P/node_modules"; [ -e "$P/node_modules/playwright" ] || ln -sf "$(npm root -g)/playwright" "$P/node_modules/playwright"
 echo "ready: $P"

@@ -1,0 +1,4 @@
+# Festival banner on two poles, front -y
+poles = [cyl(0.05,3.2, at=(x,0,1.6)) for x in [-1.2,1.2]] | mat("pole", color=(0.4,0.28,0.18))
+cloth = box(2.3,0.04,1.0, at=(0,0,2.6)) | mat("cloth", color=(0.7,0.2,0.22))
+trim = box(2.3,0.05,0.1, at=(0,-0.01,2.1)) | mat("gold", color=(0.9,0.72,0.25))
